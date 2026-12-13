@@ -8,6 +8,9 @@ A public zero-passcode **Manual Section-by-Section Upload Studio** (`/`) and a z
   - **3 Separate Labeled Song Slots** (**Main Background Song**, **Letter Song**, and **Memory & Photo Music**) with automatic track switching.
   - **Glossy 3D Floating RGB Balloons & Universal Stickers** (continuous colorful floating balloons, card balloon bouquets, built-in icons, and custom `.tgs` Telegram Lottie, `.webm`/`.mp4` video stickers, `.apng`, `.gif`, `.webp`, `.png`, `.jpg`, `.avif`, `.bmp`, `.ico`, `.svg`, and Lottie `.json` uploads up to 6 MB).
   - **1-Month Automatic Expiration**: Every generated `/card/<id>` link and its attached media stay active for **1 month (30 days)** and automatically expire afterward (`410 Card Link Expired`).
+- **PIN-Protected Privacy-Safe Card Manager (`/manage`, `FEAT-003`):**
+  - Owner-only console at `/manage` (set your personal hashed Admin PIN on first visit; zero passwords hardcoded in Git).
+  - Lists saved cards showing **only** Recipient Name, Created Date, Expiry Date, and Status — hiding all private photos, letters, memory notes, songs, stickers, and `/card/<id>` links — with manual per-card **Delete** and **Delete All Cards**.
 - **Zero-Spoiler Birthday Card (`/card/<id>`):**
   - Envelope shows **`For Htet Su Yi (Sayichu)`**, `2026-12-16`, and **`Open`** only.
   - **Camera Viewfinder Frame** (`● REC`, corner focus brackets, `ISO 400 · F/2.8`, battery bar, `2026.12.16` timestamp) around the **3D 4-Sided Rotating Cube** (`2.5s` per turn + swipe) and surprise photos.

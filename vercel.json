@@ -3,6 +3,10 @@
   "regions": ["sin1"],
   "rewrites": [
     {
+      "source": "/manage",
+      "destination": "/manage.html"
+    },
+    {
       "source": "/card/:id",
       "destination": "/api/card?id=:id"
     }

@@ -43,6 +43,8 @@ async function handleRequest(req, res) {
     if (pathname === '/api/cards') return await require('./api/cards')(req, res);
     if (pathname === '/api/media') return await require('./api/media')(req, res);
     if (pathname === '/api/card') return await require('./api/card')(req, res);
+    if (pathname === '/api/manage') return await require('./api/manage')(req, res);
+    if (pathname === '/manage' || pathname === '/manage/') return await servePublicFile('manage.html', res);
 
     const cardMatch = /^\/card\/([a-zA-Z0-9_-]+)$/.exec(pathname);
     if (cardMatch) {

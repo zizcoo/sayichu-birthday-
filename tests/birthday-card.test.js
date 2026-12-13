@@ -5,6 +5,7 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const { registerUiTests } = require('./ui-behavior.test');
+const { registerManageTests } = require('./manage.test');
 
 const projectRoot = path.resolve(__dirname, '..');
 const readRel = (rel) => fs.readFileSync(path.join(projectRoot, rel), 'utf8');
@@ -643,6 +644,7 @@ test('BUG-001/REPRO: padded MP3s, multi-chunk >3 MB MP3 uploads across all 3 son
 });
 
 registerUiTests(test, readRel);
+registerManageTests(test, callHandler, readRel);
 
 async function run() {
   let passed = 0;
