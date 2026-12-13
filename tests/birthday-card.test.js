@@ -56,6 +56,9 @@ test('AC-001 & AC-005: public zero-passcode upload & card APIs work without auth
     resetRateLimits();
 
     const uploadHandler = require('../api/upload');
+    const serverExport = require('../server');
+    assert.strictEqual(typeof serverExport, 'function', 'server.js default export must be a valid Vercel handler function');
+    assert.strictEqual(typeof serverExport.createAppServer, 'function');
     const cardsHandler = require('../api/cards');
     const mediaHandler = require('../api/media');
 

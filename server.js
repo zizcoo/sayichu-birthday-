@@ -34,31 +34,33 @@ async function servePublicFile(relPath, res) {
   return true;
 }
 
-function createAppServer() {
-  return http.createServer(async (req, res) => {
-    try {
-      const parsed = new URL(req.url || '/', 'http://localhost');
-      const pathname = parsed.pathname;
+async function handleRequest(req, res) {
+  try {
+    const parsed = new URL(req.url || '/', 'http://localhost');
+    const pathname = parsed.pathname;
 
-      if (pathname === '/api/upload') return await require('./api/upload')(req, res);
-      if (pathname === '/api/cards') return await require('./api/cards')(req, res);
-      if (pathname === '/api/media') return await require('./api/media')(req, res);
-      if (pathname === '/api/card') return await require('./api/card')(req, res);
+    if (pathname === '/api/upload') return await require('./api/upload')(req, res);
+    if (pathname === '/api/cards') return await require('./api/cards')(req, res);
+    if (pathname === '/api/media') return await require('./api/media')(req, res);
+    if (pathname === '/api/card') return await require('./api/card')(req, res);
 
-      const cardMatch = /^\/card\/([a-zA-Z0-9_-]+)$/.exec(pathname);
-      if (cardMatch) {
-        req.query = { id: cardMatch[1] };
-        return await require('./api/card')(req, res);
-      }
-
-      const served = await servePublicFile(pathname, res);
-      if (!served) {
-        sendJson(res, 404, { error: 'Not found' });
-      }
-    } catch {
-      sendJson(res, 500, { error: 'Internal server error' });
+    const cardMatch = /^\/card\/([a-zA-Z0-9_-]+)$/.exec(pathname);
+    if (cardMatch) {
+      req.query = { id: cardMatch[1] };
+      return await require('./api/card')(req, res);
     }
-  });
+
+    const served = await servePublicFile(pathname, res);
+    if (!served) {
+      sendJson(res, 404, { error: 'Not found' });
+    }
+  } catch {
+    sendJson(res, 500, { error: 'Internal server error' });
+  }
+}
+
+function createAppServer() {
+  return http.createServer(handleRequest);
 }
 
 if (require.main === module) {
@@ -69,4 +71,5 @@ if (require.main === module) {
   });
 }
 
-module.exports = { createAppServer };
+handleRequest.createAppServer = createAppServer;
+module.exports = handleRequest;
