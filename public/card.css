@@ -86,8 +86,6 @@
     radial-gradient(circle at 92% 14%, var(--aura-2) 0%, transparent 45%),
     radial-gradient(circle at 50% 88%, var(--aura-3) 0%, transparent 48%),
     var(--bg-base);
-  background-size: 180% 180%;
-  animation: auraDrift 12s ease-in-out infinite;
   color: var(--text-dark);
   overflow-x: hidden;
   position: relative;
@@ -98,23 +96,23 @@
 .ambient-floats { position: fixed; inset: 0; pointer-events: none; z-index: 2; overflow: hidden; }
 
 @keyframes floatEdge {
-  0% { transform: translateY(106vh) rotate(-6deg); opacity: 0; }
+  0% { transform: translate3d(0, 106vh, 0) rotate(-5deg); opacity: 0; }
   12%, 88% { opacity: 0.92; }
-  100% { transform: translateY(-16vh) rotate(8deg); opacity: 0; }
+  100% { transform: translate3d(0, -16vh, 0) rotate(6deg); opacity: 0; }
 }
 
 .float-edge-item,
 .balloon-float {
   position: absolute;
   bottom: 0;
-  filter: drop-shadow(0 8px 14px rgba(15, 23, 42, 0.16));
-  animation: floatEdge 12s linear infinite;
+  will-change: transform, opacity;
+  animation: floatEdge 13s linear infinite;
 }
 
 /* Side Wings & Floating Balloons */
 @keyframes wingFloat {
-  0%, 100% { transform: translateY(0) rotate(-1deg); }
-  50% { transform: translateY(-10px) rotate(1.5deg); }
+  0%, 100% { transform: translate3d(0, 0, 0) rotate(-1deg); }
+  50% { transform: translate3d(0, -9px, 0) rotate(1.5deg); }
 }
 
 .side-wing {
@@ -377,7 +375,7 @@
 }
 
 .bouquet-group { display: flex; align-items: flex-start; }
-.bouquet-balloon { display: inline-flex; margin: 0 -6px; animation: wingFloat 3.6s ease-in-out infinite; filter: drop-shadow(0 6px 10px rgba(15, 23, 42, 0.14)); }
+.bouquet-balloon { display: inline-flex; margin: 0 -6px; will-change: transform; animation: wingFloat 3.8s ease-in-out infinite; }
 .b-tilt-0 { transform: rotate(-10deg); }
 .b-tilt-1 { transform: translateY(-6px); animation-delay: 0.5s; }
 .b-tilt-2 { transform: rotate(10deg); animation-delay: 1s; }
@@ -447,8 +445,9 @@
   width: 100%; height: 100%;
   position: relative;
   transform-style: preserve-3d;
+  will-change: transform;
   transform: translateZ(calc(-1 * var(--cube-half))) rotateY(var(--cube-angle, 0deg));
-  transition: transform 0.9s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: transform 0.85s cubic-bezier(0.22, 1, 0.36, 1);
 }
 .cube-face { position: absolute; inset: 0; border-radius: 12px; overflow: hidden; background: #1e293b; backface-visibility: hidden; }
 .cube-face-0 { transform: rotateY(0deg) translateZ(var(--cube-half)); }
@@ -776,6 +775,22 @@
 :focus-visible { outline: 3px solid #ffffff; box-shadow: 0 0 0 5px var(--accent-2); outline-offset: 2px; }
 
 @media (max-width: 1040px) { .side-wing { display: none; } }
+
+@media (max-width: 860px) {
+  .scrapbook-board,
+  .music-orb,
+  .card-modal-backdrop {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+  .card-modal-backdrop { background: rgba(15, 23, 42, 0.72); }
+  .rgb-board-shell,
+  .rgb-box-frame,
+  .envelope-flap {
+    animation: popReveal 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+  .envelope-flap { animation: none; }
+}
 
 @media (max-width: 720px) {
   .scrapbook-board { padding: 1.6rem 1.05rem 1.8rem; }

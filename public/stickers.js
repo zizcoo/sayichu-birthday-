@@ -75,7 +75,12 @@
       { pos: 'right: 8%;', idx: 3, size: 44, delay: '10.2s', dur: '12.5s' }
     ];
 
-    placements.forEach((p) => {
+    const isMobile = typeof window.innerWidth === 'number' && window.innerWidth > 0 && window.innerWidth <= 720;
+    const activePlacements = isMobile
+      ? [placements[0], placements[2], placements[5], placements[7]]
+      : placements.slice(0, 8);
+
+    activePlacements.forEach((p) => {
       const color = RGB_BALLOONS[p.idx % RGB_BALLOONS.length];
       const el = document.createElement('span');
       el.className = 'float-edge-item balloon-float';

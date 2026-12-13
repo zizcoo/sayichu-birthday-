@@ -80,6 +80,29 @@
   }
 
   /**
+   * Warm-preloads all card photos into browser/CDN cache while the closed Envelope is displayed.
+   */
+  function preloadCardPhotos() {
+    if (typeof window.Image !== 'function') return;
+    const urls = new Set();
+    const pushEntry = (p) => { if (p && p.url) urls.add(p.url); };
+    cubePhotos.forEach(pushEntry);
+    pushEntry(cardData.letterPhoto);
+    pushEntry(cardData.wishPhoto);
+    (cardData.memoryPhotos || []).forEach(pushEntry);
+    (cardData.scrapbookPhotos || []).forEach(pushEntry);
+    (cardData.customStickerUrls || []).forEach((u) => { if (u) urls.add(u); });
+
+    Array.from(urls).forEach((url, idx) => {
+      setTimeout(() => {
+        const img = new window.Image();
+        img.decoding = 'async';
+        img.src = url;
+      }, idx * 70);
+    });
+  }
+  preloadCardPhotos();
+  /**
    * Animates each photo card in #scroll-photo-stream into view as the user scrolls down.
    */
   function initScrollReveal() {
@@ -219,6 +242,7 @@
     if (!modalEl || !modalTitleEl || !modalContentEl || !window.CardSurprises) return;
     modalMode = mode;
     lastTriggerEl = triggerEl || null;
+    stopAutoCube();
 
     const fallbackPhoto = currentFeaturedPhoto();
     if (mode === 'letter') {
@@ -256,6 +280,9 @@
       audio.activateTrack('bg');
     }
     if (cardViewport) cardViewport.inert = false;
+    if (stageInterior && !stageInterior.hidden && autoPlayEnabled) {
+      startAutoCube();
+    }
     if (lastTriggerEl) lastTriggerEl.focus();
   }
 

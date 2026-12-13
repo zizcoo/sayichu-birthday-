@@ -25,7 +25,7 @@ module.exports = async function handler(req, res) {
 
     const extraHeaders = {
       'Content-Type': asset.mimeType,
-      'Cache-Control': 'private, max-age=3600',
+      'Cache-Control': 'public, max-age=31536000, s-maxage=31536000, immutable',
       'Accept-Ranges': 'bytes',
       'Content-Length': String(asset.buffer.length)
     };

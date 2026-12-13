@@ -5,7 +5,7 @@
   const MAX_FILE_BYTES = 3 * 1024 * 1024;
   const MAX_AUDIO_BYTES = 15 * 1024 * 1024;
   const CHUNK_BYTES = 2 * 1024 * 1024;
-  const MAX_IMAGE_DIM = 1200;
+  const MAX_IMAGE_DIM = 1080;
 
   const cubePhotos = [];
   const scrapbookPhotos = [];
@@ -57,7 +57,7 @@
         el.src = imgUrl;
       });
       const scale = Math.min(1, MAX_IMAGE_DIM / Math.max(img.width, img.height));
-      if (scale === 1 && file.size <= 1.2 * 1024 * 1024) {
+      if (scale === 1 && file.size <= 320 * 1024) {
         return { blob: file, mimeType: file.type || 'image/jpeg' };
       }
       const canvas = document.createElement('canvas');
@@ -66,8 +66,12 @@
       const ctx = canvas.getContext('2d');
       ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
 
-      const outType = file.type === 'image/png' ? 'image/png' : 'image/jpeg';
-      const blob = await new Promise((resolve) => canvas.toBlob(resolve, outType, 0.86));
+      let blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/webp', 0.82));
+      let outType = 'image/webp';
+      if (!blob || blob.type !== 'image/webp') {
+        outType = 'image/jpeg';
+        blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.84));
+      }
       return { blob: blob || file, mimeType: outType };
     } finally {
       URL.revokeObjectURL(imgUrl);
