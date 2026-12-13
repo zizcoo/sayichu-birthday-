@@ -157,13 +157,19 @@ test('AC-005: storage validates all manual photo slots, 3 song slots, and custom
   const prevToken = process.env.BLOB_READ_WRITE_TOKEN;
   process.env.BLOB_READ_WRITE_TOKEN = 'vercel_blob_rw_mock_12345';
 
+  mockStore.set('cards/OldTestCard12345.json', {
+    body: Buffer.from(JSON.stringify({ cardId: 'OldTestCard12345', createdAt: '2026-12-13T08:00:00.000Z' }), 'utf8'),
+    contentType: 'application/json',
+    uploadedAt: '2026-12-13T08:00:00.000Z'
+  });
+
   Module._load = function (request) {
     if (request === '@vercel/blob') {
       return {
         async put(pathname, body, opts) {
           assert.strictEqual(opts.access, 'private');
           const buf = Buffer.isBuffer(body) ? body : Buffer.from(String(body), 'utf8');
-          mockStore.set(pathname, { body: buf, contentType: opts.contentType });
+          mockStore.set(pathname, { body: buf, contentType: opts.contentType, uploadedAt: new Date().toISOString() });
           return { url: `https://mock.private.blob.vercel-storage.com/${pathname}`, pathname };
         },
         async get(pathname, opts) {
@@ -172,6 +178,21 @@ test('AC-005: storage validates all manual photo slots, 3 song slots, and custom
           if (!entry) return null;
           async function* chunks() { yield entry.body; }
           return { statusCode: 200, stream: chunks(), blob: { contentType: entry.contentType } };
+        },
+        async list() {
+          const blobs = Array.from(mockStore.entries()).map(([pathname, entry]) => ({
+            pathname,
+            url: `https://mock.private.blob.vercel-storage.com/${pathname}`,
+            uploadedAt: entry.uploadedAt
+          }));
+          return { blobs, hasMore: false };
+        },
+        async del(targets) {
+          const arr = Array.isArray(targets) ? targets : [targets];
+          for (const t of arr) {
+            const p = String(t).replace('https://mock.private.blob.vercel-storage.com/', '');
+            mockStore.delete(p);
+          }
         }
       };
     }
@@ -198,6 +219,8 @@ test('AC-005: storage validates all manual photo slots, 3 song slots, and custom
     const savedCard = await storage.saveCard(validated.data);
     const loaded = await storage.getCard(savedCard.cardId);
     assert.strictEqual(loaded.recipientName, 'Htet Su Yi (Sayichu)');
+    assert.strictEqual(mockStore.has('cards/OldTestCard12345.json'), false, 'Pre-cutoff testing blobs must be purged');
+    assert.strictEqual(await storage.getCard('OldTestCard12345'), null, 'Pre-cutoff testing card must return null');
     const songMedia = await storage.getAssetForCard(savedCard.cardId, songLetter.fileId);
     assert.ok(songMedia && songMedia.buffer.equals(wavBytes));
   } finally {
