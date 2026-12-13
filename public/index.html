@@ -12,41 +12,57 @@
     <div class="prep-hero-inner">
       <span class="privacy-badge">Private Card Setup &middot; Hidden from Search Engines</span>
       <h1>Birthday Card Upload Studio</h1>
-      <p>Upload photos, type your own captions, and pick which song plays on each part of the card. Helper descriptions on this page are only for you &mdash; none of them appear on the birthday card.</p>
+      <p>See the animated visual examples below for where each photo, balloon, and song appears. Setup notes on this page are only for you &mdash; none of them appear on her birthday card.</p>
     </div>
   </header>
 
   <main class="prep-main">
     <form id="card-form" class="workspace-stack" novalidate>
-      <!-- Overview Guide -->
-      <section id="guide-panel" class="studio-card" aria-label="How each part maps to the birthday card">
-        <div class="step-tag">Card Map</div>
-        <h2>Where Everything Shows on Her Birthday Card</h2>
-        <ol class="guide-steps">
-          <li>
-            <strong>Envelope &amp; Main 3D Cube</strong>
-            <span>Envelope shows only her name, date, and &ldquo;Open&rdquo;. Inside, your 3D Cube photos rotate inside a modern camera frame.</span>
-          </li>
-          <li>
-            <strong>4 Clean Buttons (Manual Photos &amp; Captions)</strong>
-            <span>Each button opens its own uploaded photo, your manually typed caption (blank stays blank), and its text or cake interaction.</span>
-          </li>
-          <li>
-            <strong>Automatic Song Switching</strong>
-            <span>Main Background Song plays on open. Opening Letter or Song &amp; Lyrics pauses background music and plays that section&rsquo;s song.</span>
-          </li>
-        </ol>
+      <!-- Visual Card Map with Live Animated Previews -->
+      <section id="guide-panel" class="studio-card" aria-label="Visual preview of the birthday card">
+        <div class="step-tag">Visual Card Preview</div>
+        <h2>How Her RGB Birthday Card Looks &amp; Moves</h2>
+        <div class="visual-preview-grid">
+          <div class="visual-example-box">
+            <div class="mini-scene mini-scene-cube" aria-hidden="true">
+              <span class="mini-balloon b-pink"></span>
+              <span class="mini-balloon b-blue"></span>
+              <div class="mini-cam-cube"><span>3D PHOTO</span></div>
+            </div>
+            <strong>1. Floating Balloons &amp; 3D Cube</strong>
+            <span>Opens from a clean envelope into floating RGB balloons and a turning 3D camera-frame cube.</span>
+          </div>
+
+          <div class="visual-example-box">
+            <div class="mini-scene mini-scene-scroll" aria-hidden="true">
+              <div class="mini-scroll-card s-1">Photo 01</div>
+              <div class="mini-scroll-card s-2">Photo 02 &darr;</div>
+            </div>
+            <strong>2. Scroll-Down Photo Animation</strong>
+            <span>As she scrolls down the longer card, each photo slides &amp; glows into view one by one.</span>
+          </div>
+
+          <div class="visual-example-box">
+            <div class="mini-scene mini-scene-btns" aria-hidden="true">
+              <span class="mini-rgb-pill p-red">Letter</span>
+              <span class="mini-rgb-pill p-blue">Memory &amp; Photo</span>
+              <span class="mini-rgb-pill p-orange">Memories</span>
+              <span class="mini-rgb-pill p-violet">Birthday Wish</span>
+            </div>
+            <strong>3. 4 Colorful RGB Buttons &amp; Music</strong>
+            <span>Vibrant RGB buttons open her Letter, Memory &amp; Photo story, Memories wall, and Birthday Cake.</span>
+          </div>
+        </div>
       </section>
 
-      <!-- Card Basics, RGB Light Theme & Button Labels -->
-      <section class="studio-card" aria-label="Recipient, RGB light theme, and button labels">
-        <div class="step-tag">Step 1 &middot; Card Style</div>
-        <h2>Recipient, RGB Light Theme &amp; Button Titles</h2>
-        <p class="helper-text">Choose her name, birthday date, background RGB light palette, and the 4 short button labels shown on the card.</p>
+      <!-- Step 1: Recipient, 5 Vivid RGB Themes & 4 RGB Button Titles -->
+      <section class="studio-card" aria-label="Recipient, RGB theme, and button labels">
+        <div class="step-tag">Step 1 &middot; Colors &amp; Titles</div>
+        <h2>Recipient, Vibrant RGB Theme &amp; Button Titles</h2>
 
         <div class="form-two-col">
           <div class="field">
-            <label for="recipient-name">Birthday Owner&rsquo;s Name (shown on Envelope &amp; Header)</label>
+            <label for="recipient-name">Birthday Owner&rsquo;s Name (Envelope &amp; Header)</label>
             <input id="recipient-name" type="text" maxlength="60" value="Htet Su Yi (Sayichu)" required />
           </div>
           <div class="field">
@@ -56,87 +72,106 @@
         </div>
 
         <fieldset class="field fieldset-clean">
-          <legend class="field-label">Card Background &mdash; RGB Light Theme</legend>
+          <legend class="field-label">Card Color Theme (Rich RGB Light &amp; Floating Balloons)</legend>
           <div class="theme-grid" id="theme-choices">
             <label class="theme-option">
-              <input type="radio" name="card-theme" value="aurora" checked />
+              <input type="radio" name="card-theme" value="neon-rgb" checked />
+              <span class="theme-swatch swatch-neon-rgb" aria-hidden="true"></span>
+              <span class="theme-meta"><strong>Vibrant RGB Party</strong><small>Red, hot pink, orange &amp; electric blue</small></span>
+            </label>
+            <label class="theme-option">
+              <input type="radio" name="card-theme" value="aurora" />
               <span class="theme-swatch swatch-aurora" aria-hidden="true"></span>
-              <span class="theme-meta"><strong>RGB Aurora Light</strong><small>Soft cyan, rose &amp; warm glow</small></span>
+              <span class="theme-meta"><strong>RGB Cyber Aurora</strong><small>Electric cyan, magenta &amp; violet glow</small></span>
             </label>
             <label class="theme-option">
               <input type="radio" name="card-theme" value="rose-sky" />
               <span class="theme-swatch swatch-rose-sky" aria-hidden="true"></span>
-              <span class="theme-meta"><strong>Rose &amp; Sky Light</strong><small>Blush pink, coral &amp; sky blue</small></span>
+              <span class="theme-meta"><strong>Sunset Rose &amp; Sky</strong><small>Ruby pink, coral orange &amp; sky blue</small></span>
             </label>
             <label class="theme-option">
               <input type="radio" name="card-theme" value="lavender" />
               <span class="theme-swatch swatch-lavender" aria-hidden="true"></span>
-              <span class="theme-meta"><strong>Lavender Prism</strong><small>Soft violet, indigo &amp; ice blue</small></span>
+              <span class="theme-meta"><strong>Starlight Violet RGB</strong><small>Deep violet, neon blue &amp; pink</small></span>
             </label>
             <label class="theme-option">
               <input type="radio" name="card-theme" value="candy" />
               <span class="theme-swatch swatch-candy" aria-hidden="true"></span>
-              <span class="theme-meta"><strong>Sunset Mint Light</strong><small>Warm peach, rose &amp; cool mint</small></span>
+              <span class="theme-meta"><strong>Prism Coral &amp; Aqua</strong><small>Bright coral, pink &amp; turquoise</small></span>
             </label>
           </div>
         </fieldset>
 
         <div class="field">
-          <span class="field-label">4 Button Titles Shown on Card (no extra description text will be shown under them)</span>
+          <span class="field-label">4 Colorful RGB Button Titles Shown on Card</span>
           <div class="form-four-col">
             <div>
-              <label class="sub-label" for="label-letter">Button 1 (Letter)</label>
+              <label class="sub-label" for="label-letter">Pink-Red Button 1</label>
               <input id="label-letter" type="text" maxlength="36" value="Letter" />
             </div>
             <div>
-              <label class="sub-label" for="label-lyrics">Button 2 (Song &amp; Lyrics)</label>
-              <input id="label-lyrics" type="text" maxlength="36" value="Song &amp; Lyrics" />
+              <label class="sub-label" for="label-lyrics">Blue-Cyan Button 2</label>
+              <input id="label-lyrics" type="text" maxlength="36" value="Memory &amp; Photo" />
             </div>
             <div>
-              <label class="sub-label" for="label-scrapbook">Button 3 (Memories)</label>
+              <label class="sub-label" for="label-scrapbook">Orange-Pink Button 3</label>
               <input id="label-scrapbook" type="text" maxlength="36" value="Memories" />
             </div>
             <div>
-              <label class="sub-label" for="label-wish">Button 4 (Cake Wish)</label>
+              <label class="sub-label" for="label-wish">Violet-Blue Button 4</label>
               <input id="label-wish" type="text" maxlength="36" value="Birthday Wish" />
             </div>
           </div>
         </div>
       </section>
 
-      <!-- Part A: 3D Cube Gallery Photos -->
-      <section class="studio-card" aria-label="3D rotating cube photos">
+      <!-- Step 2: 3D Cube & Scroll-Down Story Photos -->
+      <section class="studio-card" aria-label="3D rotating cube and scroll-down photos">
         <div class="section-head">
           <div>
-            <div class="step-tag">Step 2 &middot; Main Centerpiece (Required)</div>
-            <h2>3D Rotating Cube Photos</h2>
+            <div class="step-tag">Step 2 &middot; 3D Cube + Scroll-Down Story (Required)</div>
+            <h2>3D Cube &amp; Scroll-Down Animated Photos</h2>
           </div>
           <span id="cube-count-pill" class="count-pill" aria-live="polite">0 photos</span>
         </div>
-        <p class="helper-text">Shows in the <strong>center 3D turning cube</strong> inside a camera viewfinder frame (rotates every 2.5s + swipeable). Type an optional caption under any photo if you want it displayed in the camera bar.</p>
+
+        <div class="section-example-banner">
+          <div class="mini-thumb-demo" aria-hidden="true">
+            <span class="demo-rec">&bull; REC</span>
+            <span class="demo-photo-icon">&#128248;</span>
+            <span class="demo-cap">Your Caption</span>
+          </div>
+          <p class="helper-text">These photos spin inside the <strong>top 3D Cube</strong> AND appear one by one with <strong>scroll-down animations</strong> as she scrolls down the card. Type an optional caption under any photo.</p>
+        </div>
 
         <label for="cube-file-input" id="cube-drop-zone" class="drop-zone">
           <input id="cube-file-input" type="file" accept="image/png,image/jpeg,image/webp,image/gif" multiple />
-          <strong id="cube-drop-title">Tap to upload 3D Cube photos or drag &amp; drop</strong>
+          <strong id="cube-drop-title">Tap to upload 3D Cube &amp; Scroll-Story photos (or drag &amp; drop)</strong>
           <span>PNG, JPG, WebP, or GIF (1&ndash;12 photos, max 3 MB each)</span>
         </label>
         <p id="cube-error" class="form-error" role="alert" hidden></p>
 
         <div id="cube-photo-grid" class="photo-grid" aria-live="polite">
-          <p class="empty-hint" id="cube-empty-hint">Upload at least 1 photo for the 3D rotating cube.</p>
+          <p class="empty-hint" id="cube-empty-hint">Upload at least 1 photo here to power the 3D Cube &amp; Scroll-Down Photo Stream.</p>
         </div>
       </section>
 
-      <!-- Part B: Memories Collage Photos -->
+      <!-- Step 3: Button 3 Memories Collage Photos -->
       <section class="studio-card" aria-label="Memories collage photos and manual captions">
         <div class="section-head">
           <div>
-            <div class="step-tag">Step 3 &middot; Button 3 (Memories)</div>
-            <h2>Memories Collage Photos &amp; Manual Captions</h2>
+            <div class="step-tag">Step 3 &middot; Orange-Pink Button 3 (Memories)</div>
+            <h2>Memories Collage Wall Photos &amp; Manual Captions</h2>
           </div>
           <span id="scrapbook-count-pill" class="count-pill" aria-live="polite">0 photos</span>
         </div>
-        <p class="helper-text">Shows when she taps <strong>Memories</strong>. Type your own caption under each photo &mdash; nothing is auto-generated, and blank captions stay blank. (If left empty, your 3D Cube photos are used.)</p>
+
+        <div class="section-example-banner">
+          <div class="mini-collage-demo" aria-hidden="true">
+            <span>&#127912;</span><span>&#10024;</span>
+          </div>
+          <p class="helper-text">Opens when she clicks <strong>Memories</strong>. Every photo displays inside a camera frame with <strong>only</strong> the caption you type (leave blank for no text; falls back to Step 2 photos if left empty).</p>
+        </div>
 
         <label for="scrapbook-file-input" id="scrapbook-drop-zone" class="drop-zone drop-zone-compact">
           <input id="scrapbook-file-input" type="file" accept="image/png,image/jpeg,image/webp,image/gif" multiple />
@@ -146,21 +181,20 @@
         <p id="scrapbook-error" class="form-error" role="alert" hidden></p>
 
         <div id="scrapbook-photo-grid" class="photo-grid" aria-live="polite">
-          <p class="empty-hint" id="scrapbook-empty-hint">No separate Memories photos uploaded yet (will fall back to 3D Cube photos if left empty).</p>
+          <p class="empty-hint" id="scrapbook-empty-hint">Optional: upload extra Memories wall photos here (or leave empty to reuse Step 2 photos).</p>
         </div>
       </section>
 
-      <!-- Part C: Letter, Song & Lyrics, and Birthday Wish Sections -->
-      <section class="studio-card" aria-label="Letter, lyrics, and birthday wish setup">
-        <div class="step-tag">Step 4 &middot; Button Popups</div>
-        <h2>Letter, Song &amp; Lyrics, and Cake Wish</h2>
-        <p class="helper-text">Set the exact photo, manual caption, and message for each of the other 3 buttons. If you skip uploading a photo in one slot, the first 3D Cube photo is used.</p>
+      <!-- Step 4: Letter, Memory & Photo Box, and Cake Wish -->
+      <section class="studio-card" aria-label="Letter, Memory and Photo, and Birthday Wish setup">
+        <div class="step-tag">Step 4 &middot; Button Surprises</div>
+        <h2>Letter, Memory &amp; Photo Story, and Birthday Cake</h2>
 
         <div class="slot-stack">
           <!-- Slot 1: Letter -->
           <div class="slot-box">
             <div class="slot-box-head">
-              <strong>Button 1 &mdash; Letter</strong>
+              <strong>Pink-Red Button 1 &mdash; Letter</strong>
               <span>Shows your Letter Photo + manual caption + line-by-line animated letter while playing the Letter Song.</span>
             </div>
             <div class="form-two-col">
@@ -170,12 +204,12 @@
                 <div id="letter-photo-preview" class="single-photo-preview" aria-live="polite"></div>
               </div>
               <div class="field">
-                <label for="letter-photo-caption">Letter Photo Caption (optional, manual only)</label>
+                <label for="letter-photo-caption">Letter Photo Caption (optional)</label>
                 <input id="letter-photo-caption" type="text" maxlength="120" placeholder="Leave blank for no caption" />
               </div>
             </div>
             <div class="field">
-              <label for="birthday-message">Letter Text (each row reveals smoothly line by line)</label>
+              <label for="birthday-message">Letter Text (reveals smoothly line by line)</label>
               <textarea id="birthday-message" rows="5" maxlength="3500">Happy Birthday, Sayichu!
 Thank you for every laugh, late-night talk, and memory we have built together.
 Hoping this year brings calm days, good people, and everything you have been working toward.
@@ -183,37 +217,37 @@ Have the best birthday on 2026-12-16.</textarea>
             </div>
           </div>
 
-          <!-- Slot 2: Song & Lyrics -->
-          <div class="slot-box">
+          <!-- Slot 2: Memory & Photo (Replaces Song & Lyrics!) -->
+          <div class="slot-box slot-box-highlight">
             <div class="slot-box-head">
-              <strong>Button 2 &mdash; Song &amp; Lyrics</strong>
-              <span>Shows your Song Photo + manual caption + rhythm-highlighted lyrics while playing the Song &amp; Lyrics audio.</span>
+              <strong>Blue-Cyan Button 2 &mdash; Memory &amp; Photo (Scrollable Photo &amp; Saying Box)</strong>
+              <span>Upload 1 or more photos and write your favorite memories or sayings. Inside this box, each photo and memory note animates as she scrolls down!</span>
             </div>
-            <div class="form-two-col">
-              <div class="field">
-                <label for="lyrics-photo-input">Upload Song &amp; Lyrics Photo</label>
-                <input id="lyrics-photo-input" type="file" accept="image/png,image/jpeg,image/webp,image/gif" />
-                <div id="lyrics-photo-preview" class="single-photo-preview" aria-live="polite"></div>
-              </div>
-              <div class="field">
-                <label for="lyrics-photo-caption">Song Photo Caption (optional, manual only)</label>
-                <input id="lyrics-photo-caption" type="text" maxlength="120" placeholder="Leave blank for no caption" />
+            <div class="field">
+              <label for="memory-photo-input" id="memory-drop-zone" class="drop-zone drop-zone-compact">
+                <input id="memory-photo-input" type="file" accept="image/png,image/jpeg,image/webp,image/gif" multiple />
+                <strong id="memory-drop-title">Tap to upload Memory &amp; Photo pictures (1&ndash;12 photos)</strong>
+                <span>Each uploaded photo gets its own manual caption box below</span>
+              </label>
+              <p id="memory-error" class="form-error" role="alert" hidden></p>
+              <div id="memory-photo-grid" class="photo-grid" aria-live="polite">
+                <p class="empty-hint" id="memory-empty-hint">Upload photos for the Memory &amp; Photo box (or leave empty to use your Step 2 photos).</p>
               </div>
             </div>
             <div class="field">
-              <label for="birthday-lyrics">Lyrics Shown in Popup (one line per row)</label>
-              <textarea id="birthday-lyrics" rows="4">Happy Birthday to you,
-Here is to brighter days and new memories ahead,
-May every wish you make come true this year,
-Happy Birthday to you!</textarea>
+              <label for="birthday-lyrics">Memory Notes &amp; Sayings Shown With Photos (one memory note per line &mdash; pairs with photos as she scrolls!)</label>
+              <textarea id="birthday-lyrics" rows="4">Every photo here holds a moment I never want to forget.
+Thank you for always bringing energy, laughter, and real friendship.
+No matter how busy life gets, these memories always stay undefeated.
+Here is to making even better memories together this year!</textarea>
             </div>
           </div>
 
           <!-- Slot 3: Birthday Wish Cake -->
           <div class="slot-box">
             <div class="slot-box-head">
-              <strong>Button 4 &mdash; Birthday Wish Cake</strong>
-              <span>After she taps the birthday cake to blow out the candles, this photo, manual caption, and wish note appear.</span>
+              <strong>Violet-Blue Button 4 &mdash; Birthday Wish Cake</strong>
+              <span>She taps the multi-layer cake to blow out the candles and reveal this photo, manual caption, and wish note.</span>
             </div>
             <div class="form-two-col">
               <div class="field">
@@ -222,7 +256,7 @@ Happy Birthday to you!</textarea>
                 <div id="wish-photo-preview" class="single-photo-preview" aria-live="polite"></div>
               </div>
               <div class="field">
-                <label for="wish-photo-caption">Wish Photo Caption (optional, manual only)</label>
+                <label for="wish-photo-caption">Wish Photo Caption (optional)</label>
                 <input id="wish-photo-caption" type="text" maxlength="120" placeholder="Leave blank for no caption" />
               </div>
             </div>
@@ -236,15 +270,15 @@ Happy Birthday to you!</textarea>
 
       <!-- Step 5: 3 Labeled Song Slots -->
       <section class="studio-card" aria-label="Three music slots">
-        <div class="step-tag">Step 5 &middot; Music Switching</div>
+        <div class="step-tag">Step 5 &middot; Automatic Music Switching</div>
         <h2>Choose Which Song Plays on Each Part</h2>
-        <p class="helper-text">Opening <strong>Letter</strong> or <strong>Song &amp; Lyrics</strong> automatically stops the Main Background Song and plays that section&rsquo;s track, then resumes the Main Background Song when closed.</p>
+        <p class="helper-text">Opening <strong>Letter</strong> or <strong>Memory &amp; Photo</strong> automatically pauses the Main Background Song and plays that box&rsquo;s own music track, then resumes background music when closed.</p>
 
         <div class="slot-stack">
           <div class="slot-box">
             <div class="slot-box-head">
               <strong>1. Main Card Background Song</strong>
-              <span>Plays automatically when she taps Open on the envelope and while browsing the 3D Cube.</span>
+              <span>Plays automatically when she opens the envelope and while scrolling down the main card.</span>
             </div>
             <div class="field">
               <label for="song-bg-mode">Main Background Audio Source</label>
@@ -263,7 +297,7 @@ Happy Birthday to you!</textarea>
           <div class="slot-box">
             <div class="slot-box-head">
               <strong>2. Letter Song (Plays While Reading Letter)</strong>
-              <span>Pauses Main Background Song when Letter opens, and plays this song until Letter is closed.</span>
+              <span>Pauses Main Background Song when Letter opens, and plays this track.</span>
             </div>
             <div class="field">
               <label for="song-letter-mode">Letter Audio Source</label>
@@ -281,17 +315,17 @@ Happy Birthday to you!</textarea>
 
           <div class="slot-box">
             <div class="slot-box-head">
-              <strong>3. Song &amp; Lyrics Music (Plays in Song &amp; Lyrics Popup)</strong>
-              <span>Pauses Main Background Song when Song &amp; Lyrics opens, and syncs lyrics with this track.</span>
+              <strong>3. Memory &amp; Photo Music (Plays in Memory &amp; Photo Box)</strong>
+              <span>Pauses Main Background Song when Memory &amp; Photo opens, and plays this track.</span>
             </div>
             <div class="field">
-              <label for="song-lyrics-mode">Song &amp; Lyrics Audio Source</label>
+              <label for="song-lyrics-mode">Memory &amp; Photo Audio Source</label>
               <select id="song-lyrics-mode">
                 <option value="builtin" selected>Built-in Birthday Music-Box Melody</option>
-                <option value="custom">Upload Custom Lyrics Song (MP3, WAV, OGG, M4A)</option>
+                <option value="custom">Upload Custom Memory Song (MP3, WAV, OGG, M4A)</option>
               </select>
               <div id="song-lyrics-wrap" class="custom-audio-wrap" hidden>
-                <label for="song-lyrics-input">Upload Song &amp; Lyrics Audio</label>
+                <label for="song-lyrics-input">Upload Memory &amp; Photo Audio</label>
                 <input id="song-lyrics-input" type="file" accept="audio/mpeg,audio/mp3,audio/wav,audio/ogg,audio/mp4,audio/x-m4a,.mp3,.wav,.ogg,.m4a" />
                 <span id="song-lyrics-status" class="field-hint" aria-live="polite">Max 3 MB audio file</span>
               </div>
@@ -300,28 +334,28 @@ Happy Birthday to you!</textarea>
         </div>
       </section>
 
-      <!-- Step 6: Stickers & Generate -->
+      <!-- Step 6: Balloons, Stickers & Generate -->
       <section class="studio-card" aria-label="Stickers and link generation">
-        <div class="step-tag">Step 6 &middot; Stickers &amp; Link</div>
-        <h2>Card &amp; Side Accent Stickers</h2>
-        <p class="helper-text">Selected stickers and your uploaded custom stickers decorate the card header and floating side accents beside the card.</p>
+        <div class="step-tag">Step 6 &middot; Balloons, Stickers &amp; Link</div>
+        <h2>Balloons &amp; Stickers</h2>
+        <p class="helper-text">Colorful floating balloons appear automatically! Pick extra stickers or upload your own transparent PNG / animated stickers below.</p>
 
         <fieldset class="field fieldset-clean">
-          <legend class="field-label">Built-In Stickers</legend>
+          <legend class="field-label">Built-In Stickers (Click to Toggle)</legend>
           <div class="sticker-choices" id="sticker-choices">
-            <label class="choice-chip"><input type="checkbox" value="sparkles" checked /> <span>Sparkles</span></label>
-            <label class="choice-chip"><input type="checkbox" value="cake" checked /> <span>Birthday Cake</span></label>
-            <label class="choice-chip"><input type="checkbox" value="heart" checked /> <span>Heart</span></label>
-            <label class="choice-chip"><input type="checkbox" value="balloon" /> <span>Balloon</span></label>
-            <label class="choice-chip"><input type="checkbox" value="bear" /> <span>Bear</span></label>
-            <label class="choice-chip"><input type="checkbox" value="party" /> <span>Confetti</span></label>
+            <label class="choice-chip"><input type="checkbox" value="balloon" checked /> <span>&#127880; Balloons</span></label>
+            <label class="choice-chip"><input type="checkbox" value="sparkles" checked /> <span>&#10024; Sparkles</span></label>
+            <label class="choice-chip"><input type="checkbox" value="cake" checked /> <span>&#127874; Birthday Cake</span></label>
+            <label class="choice-chip"><input type="checkbox" value="heart" checked /> <span>&#128150; Heart</span></label>
+            <label class="choice-chip"><input type="checkbox" value="party" checked /> <span>&#127881; Confetti</span></label>
+            <label class="choice-chip"><input type="checkbox" value="bear" /> <span>&#129528; Bear</span></label>
           </div>
         </fieldset>
 
         <div class="field">
           <label for="custom-sticker-input">Upload Custom Stickers (PNG, WebP, JPG, or animated sticker &mdash; up to 6)</label>
           <input id="custom-sticker-input" type="file" accept="image/png,image/webp,image/gif,image/jpeg" multiple />
-          <span id="custom-sticker-status" class="field-hint" aria-live="polite">Transparent PNG or WebP stickers look great on the card and side margins (max 3 MB each)</span>
+          <span id="custom-sticker-status" class="field-hint" aria-live="polite">Transparent PNG or animated stickers appear on the card, scroll sections, and side accents (max 3 MB each)</span>
           <div id="custom-sticker-list" class="sticker-preview-row"></div>
         </div>
 
@@ -336,7 +370,7 @@ Happy Birthday to you!</textarea>
       <section id="result-panel" class="studio-card result-card" aria-label="Generated birthday card link" hidden>
         <div class="step-tag">Ready to Share</div>
         <h2>Birthday Card Link Created</h2>
-        <p class="helper-text">Send this link to Htet Su Yi (Sayichu). It opens directly to her envelope with zero loading screen and zero setup descriptions.</p>
+        <p class="helper-text">Send this link to Htet Su Yi (Sayichu). It opens directly to her envelope with RGB balloons, scroll-down photo animations, and zero setup descriptions.</p>
         <div class="link-box">
           <input id="generated-link-input" type="text" readonly aria-label="Generated birthday card URL" />
           <button type="button" id="copy-link-btn" class="btn-rgb">Copy Link</button>

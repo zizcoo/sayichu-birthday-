@@ -10,7 +10,7 @@
     : cardData.photos || [];
 
   const labels = Object.assign(
-    { letter: 'Letter', lyrics: 'Song & Lyrics', scrapbook: 'Memories', wish: 'Birthday Wish' },
+    { letter: 'Letter', lyrics: 'Memory & Photo', scrapbook: 'Memories', wish: 'Birthday Wish' },
     cardData.buttonLabels || {}
   );
 
@@ -54,6 +54,7 @@
   let activeLyricIndex = 0;
   let modalMode = '';
   let lastTriggerEl = null;
+  let scrollObserver = null;
 
   if (window.CardStickers) {
     window.CardStickers.renderStickers(
@@ -67,11 +68,44 @@
       cardData.customStickerUrls
     );
     window.CardStickers.renderEdgeFloats(document.getElementById('ambient-floats'));
+    window.CardStickers.renderBalloonCluster(
+      document.getElementById('card-balloons'),
+      document.querySelectorAll('.scroll-balloon-tag')
+    );
     window.CardStickers.renderSideWings(
       document.getElementById('side-wing-left'),
       document.getElementById('side-wing-right'),
       cardData
     );
+  }
+
+  /**
+   * Animates each photo card in #scroll-photo-stream into view as the user scrolls down.
+   */
+  function initScrollReveal() {
+    const items = Array.from(document.querySelectorAll('.scroll-photo-item'));
+    if (items.length === 0) return;
+
+    const reducedMotion =
+      typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    if (reducedMotion || typeof window.IntersectionObserver !== 'function') {
+      items.forEach((el) => el.classList.add('is-in-view'));
+      return;
+    }
+
+    if (scrollObserver) scrollObserver.disconnect();
+    scrollObserver = new window.IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add('is-in-view');
+          }
+        });
+      },
+      { threshold: 0.16, rootMargin: '0px 0px -35px 0px' }
+    );
+    items.forEach((el) => scrollObserver.observe(el));
   }
 
   const audio = window.CardAudio && window.CardAudio.createMultiTrackController
@@ -156,7 +190,7 @@
 
     if (musicOrbBtn) musicOrbBtn.hidden = false;
     if (audio) audio.activateTrack('bg');
-    if (window.CardConfetti) window.CardConfetti.burst({ count: 55, originY: 0.48 });
+    if (window.CardConfetti) window.CardConfetti.burst({ count: 65, originY: 0.48 });
 
     const reducedMotion =
       typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -169,10 +203,11 @@
 
   function openCardBox() {
     if (audio) audio.activateTrack('bg');
-    if (window.CardConfetti) window.CardConfetti.burst({ count: 80, originY: 0.42 });
+    if (window.CardConfetti) window.CardConfetti.burst({ count: 90, originY: 0.42 });
     stageBox.hidden = true;
     stageInterior.hidden = false;
     startAutoCube();
+    initScrollReveal();
     if (interiorHeading) interiorHeading.focus();
   }
 
@@ -193,13 +228,7 @@
     } else if (mode === 'lyrics') {
       if (audio) audio.activateTrack('lyrics');
       modalTitleEl.textContent = labels.lyrics;
-      window.CardSurprises.renderLyricsSurprise(
-        modalContentEl,
-        cardData,
-        fallbackPhoto,
-        activeLyricIndex,
-        audio ? audio.isPlaying() : false
-      );
+      window.CardSurprises.renderMemoryPhotoSurprise(modalContentEl, cardData, fallbackPhoto);
     } else if (mode === 'scrapbook') {
       if (audio) audio.activateTrack('bg');
       modalTitleEl.textContent = labels.scrapbook;
@@ -208,7 +237,7 @@
       if (audio) audio.activateTrack('bg');
       modalTitleEl.textContent = labels.wish;
       window.CardSurprises.renderWishCakeSurprise(modalContentEl, cardData, fallbackPhoto, () => {
-        if (window.CardConfetti) window.CardConfetti.burst({ count: 75, originY: 0.55 });
+        if (window.CardConfetti) window.CardConfetti.burst({ count: 80, originY: 0.55 });
       });
     }
 

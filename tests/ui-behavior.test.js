@@ -19,14 +19,15 @@ function registerUiTests(test, readRel) {
     assert.ok(!/id="lock-card"|id="passcode-input"/.test(html), 'Public friend upload studio must have no passcode gate');
     assert.match(html, /value="Htet Su Yi \(Sayichu\)"/, 'Expected Htet Su Yi (Sayichu) default recipient');
     assert.match(html, /value="2026-12-16"/);
-    assert.match(html, /value="aurora"[\s\S]*?value="rose-sky"[\s\S]*?value="lavender"[\s\S]*?value="candy"/, 'Expected 4 RGB Light Theme options');
+    assert.match(html, /value="neon-rgb"[\s\S]*?value="aurora"[\s\S]*?value="rose-sky"[\s\S]*?value="lavender"[\s\S]*?value="candy"/, 'Expected 5 vibrant RGB Theme options');
+    assert.match(html, /class="visual-example-box"/, 'Expected visual example preview cards alongside upload descriptions');
+    assert.match(html, /value="Memory &amp; Photo"|value="Memory & Photo"/, 'Expected Memory & Photo default button label');
 
     assert.match(html, /id="cube-file-input"/);
     assert.match(html, /id="scrapbook-file-input"/);
     assert.match(html, /id="letter-photo-input"/);
     assert.match(html, /id="letter-photo-caption"/);
-    assert.match(html, /id="lyrics-photo-input"/);
-    assert.match(html, /id="lyrics-photo-caption"/);
+    assert.match(html, /id="memory-photo-input"/);
     assert.match(html, /id="wish-photo-input"/);
     assert.match(html, /id="wish-photo-caption"/);
 
@@ -66,11 +67,15 @@ function registerUiTests(test, readRel) {
     assert.match(audioJs, /tender/, 'Expected distinct gentle melody preset for Letter Song');
 
     assert.match(stickersJs, /renderSideWings/, 'Expected side wing accent renderer');
+    assert.match(stickersJs, /renderBalloonCluster/, 'Expected colorful 3D RGB balloon cluster renderer');
 
+    assert.match(cardCss, /\[data-theme="neon-rgb"\]/);
     assert.match(cardCss, /\[data-theme="aurora"\]/);
     assert.match(cardCss, /\[data-theme="rose-sky"\]/);
     assert.match(cardCss, /\[data-theme="lavender"\]/);
     assert.match(cardCss, /\[data-theme="candy"\]/);
+    assert.match(cardCss, /\.point-rgb-pink[\s\S]*?\.point-rgb-blue[\s\S]*?\.point-rgb-orange[\s\S]*?\.point-rgb-violet/, 'Expected 4 RGB gradient button styles');
+    assert.match(cardCss, /\.scroll-photo-item[\s\S]*?\.scroll-photo-item\.is-in-view/, 'Expected scroll-down photo reveal animation styles');
     assert.match(cardCss, /\.camera-frame/, 'Expected Camera Viewfinder Frame styles');
     assert.match(cardCss, /\.cam-corner/, 'Expected camera focus corner bracket styles');
     assert.match(cardCss, /\.side-wing/, 'Expected side wing styles beside card');
@@ -80,6 +85,7 @@ function registerUiTests(test, readRel) {
     assert.match(cardCss, /\.cube-face-3[\s\S]*?rotateY\(-90deg\)/);
 
     assert.match(cardJs, /SLIDE_INTERVAL_MS\s*=\s*2500/);
+    assert.match(cardJs, /IntersectionObserver/, 'Expected IntersectionObserver scroll-down photo reveal');
     assert.match(cardJs, /turnCube/);
     assert.match(cardJs, /touchstart/);
   });
@@ -91,7 +97,8 @@ function registerUiTests(test, readRel) {
     const cardCss = readRel('public/card.css');
 
     assert.match(surprisesJs, /renderLetterSurprise/);
-    assert.match(surprisesJs, /renderLyricsSurprise/);
+    assert.match(surprisesJs, /renderMemoryPhotoSurprise|renderLyricsSurprise/);
+    assert.match(surprisesJs, /memory-story-feed/, 'Expected scrollable animated Memory & Photo story feed');
     assert.match(surprisesJs, /renderScrapbookSurprise/);
     assert.match(surprisesJs, /renderWishCakeSurprise/);
     assert.match(surprisesJs, /camera-photo-card/, 'Expected Camera Viewfinder border on surprise photos');

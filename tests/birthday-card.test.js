@@ -114,7 +114,10 @@ test('AC-002..AC-004: validation defaults to Htet Su Yi (Sayichu), preserves man
       { fileId: 'mem_223456789', caption: '' }
     ],
     letterPhoto: { fileId: 'let_123456789', caption: 'At the cafe' },
-    lyricsPhoto: { fileId: 'lyr_123456789', caption: '' },
+    memoryPhotos: [
+      { fileId: 'memp_12345678', caption: 'First trip' },
+      { fileId: 'memp_22345678', caption: '' }
+    ],
     wishPhoto: { fileId: 'wsh_123456789', caption: 'Make a wish' },
     songs: {
       bg: { mode: 'builtin' },
@@ -130,10 +133,13 @@ test('AC-002..AC-004: validation defaults to Htet Su Yi (Sayichu), preserves man
   assert.strictEqual(res.data.theme, 'lavender');
   assert.deepStrictEqual(res.data.buttonLabels, {
     letter: 'Letter',
-    lyrics: 'Song & Lyrics',
+    lyrics: 'Memory & Photo',
     scrapbook: 'Memories',
     wish: 'Birthday Wish'
   });
+  assert.strictEqual(res.data.memoryPhotos.length, 2);
+  assert.strictEqual(res.data.memoryPhotos[0].caption, 'First trip');
+  assert.strictEqual(res.data.memoryPhotos[1].caption, '');
   assert.strictEqual(res.data.scrapbookPhotos[0].caption, 'Late night tea');
   assert.strictEqual(res.data.scrapbookPhotos[1].caption, '', 'Blank caption must remain empty, never auto-filled');
   assert.strictEqual(res.data.songs.letter.fileId, 'aud_letter1234');
@@ -231,6 +237,9 @@ test('AC-006..AC-008: /api/card renders Htet Su Yi (Sayichu) envelope with Open 
     assert.match(html, /camera-frame/, 'Expected Camera Viewfinder Frame around 3D cube');
     assert.match(html, /ISO 400/, 'Expected authentic camera HUD metadata');
     assert.match(html, /side-wing-left/, 'Expected side decoration container beside card');
+    assert.match(html, /id="scroll-photo-stream"/, 'Expected longer scrollable photo reveal stream on card');
+    assert.match(html, /point-rgb-pink[\s\S]*?point-rgb-blue[\s\S]*?point-rgb-orange[\s\S]*?point-rgb-violet/, 'Expected 4 distinct RGB gradient buttons');
+    assert.match(html, /id="card-balloons"/, 'Expected colorful balloon cluster container on card');
 
     // Zero spoiler descriptions or cheesy text allowed on card
     assert.ok(!/Spin our 3D memory cube|Tap Each Surprise Point|Point 01|Photo \+ Melody|Tap to open your love|LOVE 100%/i.test(html));

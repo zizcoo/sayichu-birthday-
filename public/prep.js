@@ -7,7 +7,8 @@
 
   const cubePhotos = [];
   const scrapbookPhotos = [];
-  const singleSlots = { letter: null, lyrics: null, wish: null };
+  const memoryPhotos = [];
+  const singleSlots = { letter: null, wish: null };
   const songSlots = { bg: null, letter: null, lyrics: null };
   const customStickers = [];
 
@@ -354,8 +355,21 @@
     captionPlaceholder: 'Manual caption (blank = no text)'
   });
 
+  wireMultiPhotoSection({
+    inputId: 'memory-photo-input',
+    zoneId: 'memory-drop-zone',
+    titleId: 'memory-drop-title',
+    errorId: 'memory-error',
+    gridId: 'memory-photo-grid',
+    emptyId: 'memory-empty-hint',
+    pillId: '',
+    list: memoryPhotos,
+    maxItems: MAX_CUBE,
+    defaultTitle: 'Tap to upload Memory & Photo pictures (1–12 photos)',
+    captionPlaceholder: 'Manual photo caption (optional)'
+  });
+
   wireSinglePhotoSlot('letter', 'letter-photo-input', 'letter-photo-preview');
-  wireSinglePhotoSlot('lyrics', 'lyrics-photo-input', 'lyrics-photo-preview');
   wireSinglePhotoSlot('wish', 'wish-photo-input', 'wish-photo-preview');
 
   wireSongSlot('bg', 'song-bg-mode', 'song-bg-wrap', 'song-bg-input', 'song-bg-status');
@@ -386,7 +400,7 @@
       const slotLabels = {
         bg: 'Main Card Background Song',
         letter: 'Letter Song',
-        lyrics: 'Song & Lyrics Music'
+        lyrics: 'Memory & Photo Music'
       };
       for (const key of ['bg', 'letter', 'lyrics']) {
         const mode = document.getElementById(`song-${key}-mode`).value;
@@ -398,7 +412,7 @@
       }
 
       const checkedTheme = document.querySelector('input[name="card-theme"]:checked');
-      const theme = checkedTheme ? checkedTheme.value : 'aurora';
+      const theme = checkedTheme ? checkedTheme.value : 'neon-rgb';
       const stickerIds = Array.from(document.querySelectorAll('#sticker-choices input:checked')).map((el) => el.value);
       const firstCubeId = cubePhotos[0].fileId;
 
@@ -418,8 +432,8 @@
           },
           cubePhotos: cubePhotos.map((p) => ({ fileId: p.fileId, caption: p.caption })),
           scrapbookPhotos: scrapbookPhotos.map((p) => ({ fileId: p.fileId, caption: p.caption })),
+          memoryPhotos: memoryPhotos.map((p) => ({ fileId: p.fileId, caption: p.caption })),
           letterPhoto: buildSinglePhotoPayload('letter', 'letter-photo-caption', firstCubeId),
-          lyricsPhoto: buildSinglePhotoPayload('lyrics', 'lyrics-photo-caption', firstCubeId),
           wishPhoto: buildSinglePhotoPayload('wish', 'wish-photo-caption', firstCubeId),
           message: document.getElementById('birthday-message').value,
           lyrics: document.getElementById('birthday-lyrics').value,

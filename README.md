@@ -2,11 +2,11 @@
 
 A public zero-passcode **Manual Section-by-Section Upload Studio** (`/`) and a zero-loading-screen **RGB-Light Birthday Card** (`/card/<id>`) tailored for **`Htet Su Yi (Sayichu)`** (`2026-12-16`):
 
-- **Manual Section-by-Section Upload Studio (`/`, helper descriptions shown ONLY on the upload page):**
-  - **4 RGB Light Background Themes** (`aurora`, `rose-sky`, `lavender`, `candy`) & editable 4 short button labels (`Letter`, `Song & Lyrics`, `Memories`, `Birthday Wish`).
-  - **5 Manual Photo + Manual Caption Sections** (3D Rotating Cube, Memories Collage, Letter Photo, Song & Lyrics Photo, Birthday Cake Wish Photo — blank captions stay blank, never auto-filled).
-  - **3 Separate Labeled Song Slots** (**Main Background Song**, **Letter Song**, and **Song & Lyrics Music**) with automatic track switching (pauses background music when opening Letter or Song & Lyrics, resumes background music on close).
-  - **Stickers** (built-in SVG icons + custom `PNG`, `WebP`, `JPG`, or animated `GIF` sticker uploads).
+- **Manual Section-by-Section Upload Studio (`/`, animated visual example cards + helper descriptions shown ONLY on the upload page):**
+  - **5 Vibrant RGB Background Themes** (`neon-rgb`, `aurora`, `rose-sky`, `lavender`, `candy`) & **4 Colorful RGB-Gradient Buttons** (`Letter`, `Memory & Photo`, `Memories`, `Birthday Wish`).
+  - **5 Manual Photo + Manual Caption Sections** (3D Cube & Scroll-Down Story Photos, Memories Collage, Letter Photo, Memory & Photo Story pictures + sayings, Birthday Cake Wish Photo — blank captions stay blank, never auto-filled).
+  - **3 Separate Labeled Song Slots** (**Main Background Song**, **Letter Song**, and **Memory & Photo Music**) with automatic track switching.
+  - **Glossy 3D Floating RGB Balloons & Stickers** (continuous colorful floating balloons, card balloon bouquets, built-in icons, and custom `PNG`/`WebP`/`JPG`/`GIF` sticker uploads).
 - **Zero-Spoiler Birthday Card (`/card/<id>`):**
   - Envelope shows **`For Htet Su Yi (Sayichu)`**, `2026-12-16`, and **`Open`** only.
   - **Camera Viewfinder Frame** (`● REC`, corner focus brackets, `ISO 400 · F/2.8`, battery bar, `2026.12.16` timestamp) around the **3D 4-Sided Rotating Cube** (`2.5s` per turn + swipe) and surprise photos.

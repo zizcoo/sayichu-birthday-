@@ -73,7 +73,7 @@
     const mediaCol = document.createElement('div');
     mediaCol.className = 'surprise-media-col';
     const targetPhoto = cardData.letterPhoto || fallbackPhoto;
-    mediaCol.appendChild(makeCameraPhotoFigure(targetPhoto, cardData.date, 'cam-card-hero'));
+    mediaCol.appendChild(makeCameraPhotoFigure(targetPhoto, cardData.date, 'cam-card-hero rgb-glow-pink'));
 
     const paper = document.createElement('div');
     paper.className = 'letter-scroll-paper';
@@ -100,7 +100,7 @@
       } else {
         const timerId = setTimeout(() => {
           p.classList.add('is-revealed');
-        }, 110 + idx * 340);
+        }, 110 + idx * 320);
         letterTimers.push(timerId);
       }
     });
@@ -111,34 +111,59 @@
   }
 
   /**
-   * Button 2: Dedicated Song Photo + Manual Caption + Synced Song Lyrics.
+   * Button 2: Memory & Photo Story Box — Scrollable animated photo & memory-saying cards!
    */
-  function renderLyricsSurprise(container, cardData, fallbackPhoto, activeLyricIdx, isPlaying) {
+  function renderMemoryPhotoSurprise(container, cardData, fallbackPhoto) {
     clearLetterTimers();
     container.textContent = '';
 
-    const layout = document.createElement('div');
-    layout.className = 'surprise-split';
+    const feed = document.createElement('div');
+    feed.className = 'memory-story-feed';
 
-    const mediaCol = document.createElement('div');
-    mediaCol.className = 'surprise-media-col';
-    const targetPhoto = cardData.lyricsPhoto || fallbackPhoto;
-    mediaCol.appendChild(makeCameraPhotoFigure(targetPhoto, cardData.date, 'cam-card-hero'));
+    const rawPhotos = Array.isArray(cardData.memoryPhotos) && cardData.memoryPhotos.length > 0
+      ? cardData.memoryPhotos
+      : (cardData.lyricsPhoto ? [cardData.lyricsPhoto] : (cardData.cubePhotos || cardData.photos || [fallbackPhoto]).filter(Boolean));
 
-    const list = document.createElement('ul');
-    list.className = 'lyrics-list';
-    (cardData.lyrics || []).forEach((line, idx) => {
-      const li = document.createElement('li');
-      const active = Boolean(isPlaying) && idx === activeLyricIdx;
-      li.className = `lyric-line${active ? ' is-active-line' : ''}`;
-      if (active) li.setAttribute('aria-current', 'true');
-      li.textContent = line;
-      list.appendChild(li);
-    });
+    const notes = Array.isArray(cardData.lyrics) ? cardData.lyrics.filter(Boolean) : [];
+    const count = Math.max(rawPhotos.length, notes.length, 1);
+    const glowClasses = ['rgb-glow-blue', 'rgb-glow-pink', 'rgb-glow-orange', 'rgb-glow-violet'];
 
-    layout.appendChild(mediaCol);
-    layout.appendChild(list);
-    container.appendChild(layout);
+    const reducedMotion =
+      typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    for (let i = 0; i < count; i += 1) {
+      const photo = rawPhotos[i % rawPhotos.length] || fallbackPhoto;
+      const noteText = notes[i] || '';
+
+      const row = document.createElement('article');
+      row.className = `memory-story-card ${i % 2 === 1 ? 'is-reversed' : ''}`.trim();
+
+      if (photo && i < rawPhotos.length) {
+        row.appendChild(makeCameraPhotoFigure(photo, cardData.date, `memory-story-photo ${glowClasses[i % glowClasses.length]}`));
+      } else if (i === 0 && photo) {
+        row.appendChild(makeCameraPhotoFigure(photo, cardData.date, `memory-story-photo ${glowClasses[0]}`));
+      }
+
+      if (noteText) {
+        const noteCard = document.createElement('div');
+        noteCard.className = 'memory-saying-box lyric-line';
+        const p = document.createElement('p');
+        p.textContent = noteText;
+        noteCard.appendChild(p);
+        row.appendChild(noteCard);
+      }
+
+      feed.appendChild(row);
+
+      if (reducedMotion) {
+        row.classList.add('is-revealed');
+      } else {
+        const t = setTimeout(() => row.classList.add('is-revealed'), 90 + i * 220);
+        letterTimers.push(t);
+      }
+    }
+
+    container.appendChild(feed);
   }
 
   /**
@@ -150,6 +175,7 @@
 
     const wall = document.createElement('div');
     wall.className = 'polaroid-wall';
+    const glowClasses = ['rgb-glow-pink', 'rgb-glow-blue', 'rgb-glow-orange', 'rgb-glow-violet'];
 
     const list = Array.isArray(cardData.scrapbookPhotos) && cardData.scrapbookPhotos.length > 0
       ? cardData.scrapbookPhotos
@@ -157,7 +183,8 @@
 
     list.forEach((photo, idx) => {
       const tiltClass = idx % 2 === 0 ? 'tilt-a' : 'tilt-b';
-      wall.appendChild(makeCameraPhotoFigure(photo, cardData.date, `polaroid-item ${tiltClass}`));
+      const glow = glowClasses[idx % glowClasses.length];
+      wall.appendChild(makeCameraPhotoFigure(photo, cardData.date, `polaroid-item ${tiltClass} ${glow}`));
     });
 
     container.appendChild(wall);
@@ -232,7 +259,7 @@
     wishReveal.className = 'wish-reveal-card';
     wishReveal.hidden = true;
     const targetPhoto = cardData.wishPhoto || fallbackPhoto;
-    wishReveal.appendChild(makeCameraPhotoFigure(targetPhoto, cardData.date, 'cam-card-mini'));
+    wishReveal.appendChild(makeCameraPhotoFigure(targetPhoto, cardData.date, 'cam-card-mini rgb-glow-violet'));
 
     const wishText = document.createElement('p');
     wishText.className = 'wish-reveal-text';
@@ -258,7 +285,8 @@
   window.CardSurprises = {
     clearLetterTimers,
     renderLetterSurprise,
-    renderLyricsSurprise,
+    renderMemoryPhotoSurprise,
+    renderLyricsSurprise: renderMemoryPhotoSurprise,
     renderScrapbookSurprise,
     renderWishCakeSurprise
   };
