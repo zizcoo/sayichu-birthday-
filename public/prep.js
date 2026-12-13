@@ -576,6 +576,36 @@
   wireSongSlot('lyrics', 'song-lyrics-mode', 'song-lyrics-wrap', 'song-lyrics-input', 'song-lyrics-status');
   wireCustomStickers();
 
+  async function reuploadFromPreviewUrl(kind, entry) {
+    if (!entry || !entry.previewUrl) return null;
+    const resp = await fetch(entry.previewUrl);
+    const blob = await resp.blob();
+    const newId = await uploadAsset(kind, { name: entry.name || `${kind}.bin`, type: blob.type }, blob, blob.type);
+    entry.fileId = newId;
+    return newId;
+  }
+
+  async function resyncMissingAssets(songConfig) {
+    for (const item of cubePhotos) await reuploadFromPreviewUrl('photo', item);
+    for (const item of scrapbookPhotos) await reuploadFromPreviewUrl('photo', item);
+    for (const item of memoryPhotos) await reuploadFromPreviewUrl('photo', item);
+    if (singleSlots.letter) await reuploadFromPreviewUrl('photo', singleSlots.letter);
+    if (singleSlots.wish) await reuploadFromPreviewUrl('photo', singleSlots.wish);
+    for (const stk of customStickers) {
+      if (stk.previewUrl) await reuploadFromPreviewUrl('sticker', stk);
+    }
+    for (const key of ['bg', 'letter', 'lyrics']) {
+      if (songConfig[key] && songConfig[key].mode === 'custom') {
+        const inputEl = document.getElementById(`song-${key}-input`);
+        const statusEl = document.getElementById(`song-${key}-status`);
+        if (inputEl && inputEl.files && inputEl.files[0] && statusEl) {
+          const newSongId = await startSongFileUpload(key, inputEl.files[0], statusEl);
+          if (newSongId) songConfig[key].fileId = newSongId;
+        }
+      }
+    }
+  }
+
   function buildSinglePhotoPayload(slotKey, captionInputId, fallbackFileId) {
     const captionEl = document.getElementById(captionInputId);
     const caption = captionEl ? captionEl.value.trim() : '';
@@ -669,12 +699,30 @@
           customStickerIds: customStickers.map((s) => s.fileId)
         };
 
-        const res = await fetch('/api/cards', {
+        let res = await fetch('/api/cards', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(payload)
         });
-        const data = await res.json();
+        let data = await res.json();
+        if (!res.ok && data && typeof data.error === 'string' && data.error.startsWith('Referenced asset not found')) {
+          generateBtn.textContent = 'Re-syncing uploaded files...';
+          await resyncMissingAssets(songConfig);
+          payload.cubePhotos = cubePhotos.map((p) => ({ fileId: p.fileId, caption: p.caption }));
+          payload.scrapbookPhotos = scrapbookPhotos.map((p) => ({ fileId: p.fileId, caption: p.caption }));
+          payload.memoryPhotos = memoryPhotos.map((p) => ({ fileId: p.fileId, caption: p.caption }));
+          payload.letterPhoto = buildSinglePhotoPayload('letter', 'letter-photo-caption', cubePhotos[0].fileId);
+          payload.wishPhoto = buildSinglePhotoPayload('wish', 'wish-photo-caption', cubePhotos[0].fileId);
+          payload.songs = songConfig;
+          payload.customStickerIds = customStickers.map((s) => s.fileId);
+          generateBtn.textContent = 'Creating Link...';
+          res = await fetch('/api/cards', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+          });
+          data = await res.json();
+        }
         if (!res.ok) {
           showError(formError, data.error || 'Could not generate birthday card.');
           return;
