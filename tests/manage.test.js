@@ -351,6 +351,108 @@ function registerManageTests(test, callHandler, readRel) {
     );
     assert.ok(!/cubePhotos\.length\s*<=\s*1/.test(cardJs), '3D cube should still auto-rotate smoothly when 1 photo is uploaded');
   });
+
+  // covers: BUG-005/REPRO
+  test('BUG-005/REPRO: mobile Home button (visibilitychange hidden / blur) and Back key (pagehide / beforeunload) immediately pause music and suspend WebAudio', async () => {
+    const vm = require('vm');
+    const instances = {};
+    const docListeners = {};
+    const winListeners = {};
+    let suspendedCount = 0;
+
+    function MockAudio(url) {
+      this.url = url;
+      this.paused = true;
+      this.currentTime = 0;
+      instances[url] = this;
+    }
+    MockAudio.prototype.play = function () {
+      this.paused = false;
+      return Promise.resolve();
+    };
+    MockAudio.prototype.pause = function () {
+      this.paused = true;
+    };
+
+    function MockAudioContext() {
+      this.state = 'running';
+      this.currentTime = 0;
+      this.destination = {};
+    }
+    MockAudioContext.prototype.suspend = function () {
+      this.state = 'suspended';
+      suspendedCount += 1;
+      return Promise.resolve();
+    };
+    MockAudioContext.prototype.resume = function () {
+      this.state = 'running';
+      return Promise.resolve();
+    };
+    MockAudioContext.prototype.createOscillator = () => ({
+      type: 'sine',
+      frequency: { setValueAtTime() {} },
+      connect() {},
+      start() {},
+      stop() {}
+    });
+    MockAudioContext.prototype.createGain = () => ({
+      gain: { setValueAtTime() {}, exponentialRampToValueAtTime() {} },
+      connect() {}
+    });
+
+    const doc = {
+      hidden: false,
+      visibilityState: 'visible',
+      addEventListener(evt, fn) { docListeners[evt] = fn; }
+    };
+    const ctx = {
+      document: doc,
+      Audio: MockAudio,
+      AudioContext: MockAudioContext,
+      addEventListener(evt, fn) { winListeners[evt] = fn; },
+      setTimeout() { return 1; },
+      clearTimeout() {},
+      setInterval() { return 2; },
+      clearInterval() {}
+    };
+    ctx.window = ctx;
+    vm.runInNewContext(readRel('public/audio.js'), ctx);
+
+    const ctrl = ctx.CardAudio.createMultiTrackController({
+      songs: {
+        bg: { mode: 'custom', url: '/bg.mp3' },
+        letter: { mode: 'builtin', preset: 'tender', url: null },
+        lyrics: { mode: 'builtin', preset: 'musicbox', url: null }
+      },
+      lineCount: 4
+    });
+
+    // 1. Start custom MP3 -> press mobile Home button (visibilitychange -> hidden) -> music immediately pauses
+    ctrl.activateTrack('bg');
+    await Promise.resolve();
+    assert.strictEqual(instances['/bg.mp3'].paused, false);
+    assert.ok(docListeners.visibilitychange, 'audio.js must listen for visibilitychange');
+    assert.ok(winListeners.pagehide, 'audio.js must listen for pagehide (mobile Back key)');
+
+    doc.hidden = true;
+    doc.visibilityState = 'hidden';
+    docListeners.visibilitychange();
+    assert.strictEqual(instances['/bg.mp3'].paused, true, 'Pressing mobile Home button must immediately pause custom MP3');
+    assert.strictEqual(ctrl.isPlaying(), false);
+
+    // 2. Returning to visible card resumes track automatically (if not muted)
+    doc.hidden = false;
+    doc.visibilityState = 'visible';
+    docListeners.visibilitychange();
+    await Promise.resolve();
+    assert.strictEqual(instances['/bg.mp3'].paused, false);
+
+    // 3. Built-in WebAudio melody + pressing mobile Back key (pagehide) suspends AudioContext & stops playback permanently
+    ctrl.activateTrack('letter');
+    winListeners.pagehide();
+    assert.ok(suspendedCount >= 1, 'Pressing mobile Back key (pagehide) must suspend WebAudio context');
+    assert.strictEqual(ctrl.isPlaying(), false);
+  });
 }
 
 module.exports = { registerManageTests };

@@ -39,6 +39,8 @@
     let currentTrack = 'bg';
     let playing = false;
     let muted = false;
+    let wantActive = false;
+    let resumeOnReturn = false;
     let audioCtx = null;
     let noteTimer = null;
     let noteIdx = 0;
@@ -72,6 +74,9 @@
       Object.keys(audioElements).forEach((key) => {
         if (audioElements[key]) audioElements[key].pause();
       });
+      if (audioCtx && audioCtx.state === 'running' && typeof audioCtx.suspend === 'function') {
+        audioCtx.suspend();
+      }
     }
 
     function playChime(freq, durMs, wave, peak) {
@@ -127,7 +132,8 @@
         try { el.currentTime = 0; } catch { /* ignore seek before metadata */ }
       }
       el.play().then(() => {
-        if (muted || currentTrack !== trackName) {
+        const docHidden = typeof document !== 'undefined' && (document.hidden || document.visibilityState === 'hidden');
+        if (muted || !wantActive || docHidden || currentTrack !== trackName) {
           el.pause();
           return;
         }
@@ -146,6 +152,7 @@
 
       pauseCurrentOutput();
       currentTrack = next;
+      wantActive = !muted;
       if (muted) {
         notifyState(false);
         return;
@@ -162,6 +169,8 @@
     function toggleMute() {
       muted = !muted;
       if (muted) {
+        wantActive = false;
+        resumeOnReturn = false;
         pauseCurrentOutput();
         notifyState(false);
       } else {
@@ -170,8 +179,44 @@
     }
 
     function stopAll() {
+      wantActive = false;
       pauseCurrentOutput();
       notifyState(false);
+    }
+
+    function handleHideOrBlur() {
+      if ((playing || wantActive) && !muted) {
+        resumeOnReturn = true;
+      }
+      stopAll();
+    }
+
+    function handleShowOrFocus() {
+      const isHidden = typeof document !== 'undefined' && (document.hidden || document.visibilityState === 'hidden');
+      if (!isHidden && resumeOnReturn && !muted) {
+        resumeOnReturn = false;
+        activateTrack(currentTrack || 'bg');
+      }
+    }
+
+    function handlePageExit() {
+      resumeOnReturn = false;
+      stopAll();
+    }
+
+    if (typeof document !== 'undefined' && typeof document.addEventListener === 'function') {
+      document.addEventListener('visibilitychange', () => {
+        if (document.hidden || document.visibilityState === 'hidden') handleHideOrBlur();
+        else handleShowOrFocus();
+      });
+      document.addEventListener('freeze', handlePageExit);
+    }
+
+    if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+      window.addEventListener('pagehide', handlePageExit);
+      window.addEventListener('beforeunload', handlePageExit);
+      window.addEventListener('blur', handleHideOrBlur);
+      window.addEventListener('focus', handleShowOrFocus);
     }
 
     return {
