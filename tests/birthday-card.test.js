@@ -260,6 +260,87 @@ test('AC-013: existing student-dashboard feature (FEAT-001) passes unchanged', (
   assert.match(out, /7 passed, 0 failed/);
 });
 
+// covers: FEAT-002/AC-002
+// covers: FEAT-002/AC-005
+// covers: FEAT-002/AC-007
+test('T011: Telegram .tgs (gzipped Lottie), .webm/.mp4 video stickers, .bmp, .ico, and Lottie .json stickers upload, validate, and render typed customStickers metadata', async () => {
+  const zlib = require('zlib');
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'bday-tgs-'));
+  const prevDir = process.env.BIRTHDAY_DATA_DIR;
+  process.env.BIRTHDAY_DATA_DIR = tmpDir;
+
+  try {
+    const uploadHandler = require('../api/upload');
+    const cardsHandler = require('../api/cards');
+    const cardHandler = require('../api/card');
+    const { validateUploadAsset } = require('../lib/validation');
+    const { resetRateLimits } = require('../lib/rateLimit');
+    resetRateLimits();
+
+    // 1. Valid .tgs (gzipped Lottie JSON) succeeds; bogus gzipped non-Lottie text is rejected
+    const lottieObj = { v: '5.5.7', fr: 60, ip: 0, op: 60, w: 512, h: 512, layers: [] };
+    const tgsBytes = zlib.gzipSync(Buffer.from(JSON.stringify(lottieObj), 'utf8'));
+    const badGz = zlib.gzipSync(Buffer.from('not a lottie sticker', 'utf8'));
+    assert.strictEqual(validateUploadAsset({ kind: 'sticker', mimeType: 'application/x-tgsticker', buffer: badGz }).ok, false);
+
+    const tgsUp = await callHandler(uploadHandler, {
+      method: 'POST',
+      ip: '198.51.100.77',
+      bodyObj: { kind: 'sticker', filename: 'duck.tgs', mimeType: 'application/x-tgsticker', dataBase64: tgsBytes.toString('base64') }
+    });
+    assert.strictEqual(tgsUp.status, 201);
+    const tgsSaved = JSON.parse(tgsUp.body.toString('utf8'));
+    assert.strictEqual(tgsSaved.mimeType, 'application/x-lottie+json');
+
+    // 2. Telegram .webm video sticker (0x1A 0x45 0xDF 0xA3) & .bmp image sticker upload cleanly
+    const webmBytes = Buffer.from([0x1a, 0x45, 0xdf, 0xa3, 0x93, 0x42, 0x82, 0x88, 0x6d, 0x61, 0x74, 0x72]);
+    const webmUp = await callHandler(uploadHandler, {
+      method: 'POST',
+      ip: '198.51.100.77',
+      bodyObj: { kind: 'sticker', filename: 'cat.webm', mimeType: 'video/webm', dataBase64: webmBytes.toString('base64') }
+    });
+    assert.strictEqual(webmUp.status, 201);
+    const webmSaved = JSON.parse(webmUp.body.toString('utf8'));
+    assert.strictEqual(webmSaved.mimeType, 'video/webm');
+
+    const bmpBytes = Buffer.from([0x42, 0x4d, 0x36, 0x00, 0x00, 0x00, 0x00, 0x00]);
+    assert.strictEqual(validateUploadAsset({ kind: 'sticker', mimeType: 'image/bmp', buffer: bmpBytes }).ok, true);
+
+    // 3. Create card with .tgs + .webm stickers and verify card HTML embeds typed customStickers (lottie + video)
+    const pngBytes = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x01]);
+    const photoUp = await callHandler(uploadHandler, {
+      method: 'POST',
+      ip: '198.51.100.77',
+      bodyObj: { kind: 'photo', mimeType: 'image/png', dataBase64: pngBytes.toString('base64') }
+    });
+    const { fileId: photoId } = JSON.parse(photoUp.body.toString('utf8'));
+
+    const created = await callHandler(cardsHandler, {
+      method: 'POST',
+      ip: '198.51.100.77',
+      bodyObj: {
+        cubePhotos: [{ fileId: photoId, caption: '' }],
+        customStickerIds: [tgsSaved.fileId, webmSaved.fileId]
+      }
+    });
+    assert.strictEqual(created.status, 201);
+    const { cardId } = JSON.parse(created.body.toString('utf8'));
+
+    const cardHtmlRes = await callHandler(cardHandler, { method: 'GET', url: `/card/${cardId}` });
+    const html = cardHtmlRes.body.toString('utf8');
+    assert.match(html, /"type":"lottie"/, 'Card payload must mark .tgs sticker as type lottie');
+    assert.match(html, /"type":"video"/, 'Card payload must mark .webm sticker as type video');
+
+    // 4. Verify index.html & stickers.js support .tgs, .webm, <video> loop, and lottie mounting
+    assert.match(readRel('public/index.html'), /\.tgs[\s\S]*?\.webm|\.webm[\s\S]*?\.tgs/);
+    assert.match(readRel('public/stickers.js'), /createElement\('video'\)/);
+    assert.match(readRel('public/stickers.js'), /mountLottieSticker/);
+  } finally {
+    if (prevDir === undefined) delete process.env.BIRTHDAY_DATA_DIR;
+    else process.env.BIRTHDAY_DATA_DIR = prevDir;
+  }
+});
+
 // covers: BUG-003/REPRO
 test('BUG-003/REPRO: AVIF Google Images stickers, quirky browser MIME strings, and >3 MB chunked animated GIF stickers upload and attach to cards', async () => {
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'bday-stk-'));

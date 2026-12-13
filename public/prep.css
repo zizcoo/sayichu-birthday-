@@ -587,10 +587,26 @@ select:focus {
   border: 1px solid var(--border);
 }
 
-.sticker-chip-thumb img {
-  width: 34px;
-  height: 34px;
+.sticker-chip-thumb img,
+.sticker-chip-thumb video {
+  width: 38px;
+  height: 38px;
   object-fit: contain;
+  border-radius: 6px;
+}
+
+.sticker-badge-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 38px;
+  height: 38px;
+  padding: 0 0.45rem;
+  border-radius: 8px;
+  background: linear-gradient(135deg, #2563eb, #db2777);
+  color: #ffffff;
+  font-size: 0.7rem;
+  font-weight: 800;
 }
 
 .choice-chip {

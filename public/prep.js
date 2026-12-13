@@ -36,14 +36,44 @@
 
   function isSupportedImageFile(file) {
     if (!file) return false;
-    if (/^image\/(png|jpe?g|webp|gif|avif|x-png|pjpeg)$/i.test(file.type || '')) return true;
-    return /\.(png|jpe?g|webp|gif|avif)$/i.test(file.name || '');
+    if (/^image\/(png|apng|jpe?g|webp|gif|avif|bmp|x-ms-bmp|x-icon|vnd\.microsoft\.icon|svg\+xml|x-png|pjpeg)$/i.test(file.type || '')) return true;
+    return /\.(png|apng|jpe?g|jfif|webp|gif|avif|bmp|ico|svg)$/i.test(file.name || '');
+  }
+
+  function isSupportedStickerFile(file) {
+    if (!file) return false;
+    if (isSupportedImageFile(file)) return true;
+    if (/^(video\/(webm|mp4)|application\/(x-tgsticker|gzip|x-gzip|json|lottie\+json))$/i.test(file.type || '')) return true;
+    return /\.(tgs|webm|mp4|json)$/i.test(file.name || '');
+  }
+
+  async function isAnimatedPng(file) {
+    try {
+      const head = new Uint8Array(await file.slice(0, 4096).arrayBuffer());
+      let text = '';
+      for (let i = 0; i < head.length; i += 1) text += String.fromCharCode(head[i]);
+      const actl = text.indexOf('acTL');
+      const idat = text.indexOf('IDAT');
+      return actl > 0 && (idat < 0 || actl < idat);
+    } catch {
+      return false;
+    }
   }
 
   async function prepareStickerFile(file) {
     const lowerName = String(file.name || '').toLowerCase();
+    if (/\.(tgs|json)$/.test(lowerName) || /^application\/(x-tgsticker|gzip|x-gzip|json)/i.test(file.type || '')) {
+      return { blob: file, mimeType: 'application/x-tgsticker', previewKind: 'lottie' };
+    }
+    if (/\.(webm|mp4)$/.test(lowerName) || /^video\/(webm|mp4)/i.test(file.type || '')) {
+      const vMime = lowerName.endsWith('.mp4') || file.type === 'video/mp4' ? 'video/mp4' : 'video/webm';
+      return { blob: file, mimeType: vMime, previewKind: 'video' };
+    }
     if (file.type === 'image/gif' || file.type === 'image/webp' || lowerName.endsWith('.gif') || lowerName.endsWith('.webp')) {
-      return { blob: file, mimeType: file.type || (lowerName.endsWith('.gif') ? 'image/gif' : 'image/webp') };
+      return { blob: file, mimeType: file.type || (lowerName.endsWith('.gif') ? 'image/gif' : 'image/webp'), previewKind: 'image' };
+    }
+    if (lowerName.endsWith('.apng') || ((file.type === 'image/png' || lowerName.endsWith('.png')) && await isAnimatedPng(file))) {
+      return { blob: file, mimeType: 'image/png', previewKind: 'image' };
     }
     const imgUrl = URL.createObjectURL(file);
     try {
@@ -53,21 +83,21 @@
         el.onerror = () => reject(new Error('Invalid sticker image.'));
         el.src = imgUrl;
       });
-      const scale = Math.min(1, MAX_STICKER_DIM / Math.max(img.width, img.height));
-      const isAvif = file.type === 'image/avif' || lowerName.endsWith('.avif');
-      if (scale === 1 && !isAvif && file.size <= 900 * 1024) {
-        return { blob: file, mimeType: file.type || 'image/png' };
+      const scale = Math.min(1, MAX_STICKER_DIM / Math.max(img.width || 1, img.height || 1));
+      const needsCanvas = /\.(avif|bmp|ico|svg|jfif)$/.test(lowerName) || /^image\/(avif|bmp|x-icon|svg)/i.test(file.type || '');
+      if (scale === 1 && !needsCanvas && file.size <= 900 * 1024) {
+        return { blob: file, mimeType: file.type || 'image/png', previewKind: 'image' };
       }
       const canvas = document.createElement('canvas');
-      canvas.width = Math.max(1, Math.round(img.width * scale));
-      canvas.height = Math.max(1, Math.round(img.height * scale));
+      canvas.width = Math.max(1, Math.round((img.width || 256) * scale));
+      canvas.height = Math.max(1, Math.round((img.height || 256) * scale));
       const ctx = canvas.getContext('2d');
       ctx.clearRect(0, 0, canvas.width, canvas.height);
       ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
       const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
-      return { blob: blob || file, mimeType: 'image/png' };
+      return { blob: blob || file, mimeType: 'image/png', previewKind: 'image' };
     } catch {
-      return { blob: file, mimeType: file.type || 'image/png' };
+      return { blob: file, mimeType: file.type || 'image/png', previewKind: 'image' };
     } finally {
       URL.revokeObjectURL(imgUrl);
     }
@@ -420,20 +450,38 @@
       customStickers.forEach((item, idx) => {
         const chip = document.createElement('span');
         chip.className = 'sticker-chip-thumb';
-        const img = document.createElement('img');
-        img.src = item.previewUrl;
-        img.alt = item.name;
+
+        if (item.previewKind === 'video') {
+          const vid = document.createElement('video');
+          vid.src = item.previewUrl;
+          vid.autoplay = true;
+          vid.loop = true;
+          vid.muted = true;
+          vid.playsInline = true;
+          chip.appendChild(vid);
+        } else if (item.previewKind === 'lottie') {
+          const badge = document.createElement('span');
+          badge.className = 'sticker-badge-pill';
+          badge.textContent = 'TGS ✦';
+          badge.title = item.name;
+          chip.appendChild(badge);
+        } else {
+          const img = document.createElement('img');
+          img.src = item.previewUrl;
+          img.alt = item.name;
+          chip.appendChild(img);
+        }
+
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.className = 'btn-remove';
         btn.textContent = 'x';
         btn.setAttribute('aria-label', `Remove sticker ${item.name}`);
         btn.addEventListener('click', () => {
-          URL.revokeObjectURL(item.previewUrl);
+          if (item.previewUrl) URL.revokeObjectURL(item.previewUrl);
           customStickers.splice(idx, 1);
           renderStickers();
         });
-        chip.appendChild(img);
         chip.appendChild(btn);
         listEl.appendChild(chip);
       });
@@ -450,8 +498,8 @@
         try {
           for (const file of files) {
             if (customStickers.length >= MAX_STICKERS) break;
-            if (!isSupportedImageFile(file)) {
-              throw new Error(`"${file.name}" must be a PNG, WebP, JPG, GIF, or AVIF sticker.`);
+            if (!isSupportedStickerFile(file)) {
+              throw new Error(`"${file.name}" must be a TGS, WebM, MP4, PNG, APNG, WebP, GIF, JPG, AVIF, BMP, ICO, SVG, or JSON sticker.`);
             }
             const prepared = await prepareStickerFile(file);
             const fileId = await uploadAsset('sticker', file, prepared.blob, prepared.mimeType, (pct) => {
@@ -460,7 +508,8 @@
             customStickers.push({
               fileId,
               name: file.name,
-              previewUrl: URL.createObjectURL(prepared.blob)
+              previewKind: prepared.previewKind || 'image',
+              previewUrl: prepared.previewKind === 'lottie' ? '' : URL.createObjectURL(prepared.blob)
             });
           }
           status.style.color = '#15803d';

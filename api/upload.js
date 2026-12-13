@@ -37,11 +37,12 @@ module.exports = async function handler(req, res) {
       return;
     }
 
+    const finalBuffer = validation.normalizedBuffer || buffer;
     const saved = await saveAssetChunk({
       uploadId: body.uploadId || null,
       chunkIndex,
       totalChunks,
-      buffer,
+      buffer: finalBuffer,
       mimeType: validation.mimeType || body.mimeType || 'audio/mpeg',
       kind: body.kind
     });

@@ -56,16 +56,17 @@
   let lastTriggerEl = null;
   let scrollObserver = null;
 
+  const stickerSource = cardData.customStickers || cardData.customStickerUrls;
   if (window.CardStickers) {
     window.CardStickers.renderStickers(
       document.getElementById('box-stickers'),
       cardData.stickerIds,
-      cardData.customStickerUrls
+      stickerSource
     );
     window.CardStickers.renderStickers(
       document.getElementById('interior-stickers'),
       cardData.stickerIds,
-      cardData.customStickerUrls
+      stickerSource
     );
     window.CardStickers.renderEdgeFloats(document.getElementById('ambient-floats'));
     window.CardStickers.renderBalloonCluster(
@@ -91,7 +92,13 @@
     pushEntry(cardData.wishPhoto);
     (cardData.memoryPhotos || []).forEach(pushEntry);
     (cardData.scrapbookPhotos || []).forEach(pushEntry);
-    (cardData.customStickerUrls || []).forEach((u) => { if (u) urls.add(u); });
+    if (Array.isArray(cardData.customStickers)) {
+      cardData.customStickers.forEach((s) => {
+        if (s && s.type === 'image' && s.url) urls.add(s.url);
+      });
+    } else {
+      (cardData.customStickerUrls || []).forEach((u) => { if (u) urls.add(u); });
+    }
 
     Array.from(urls).forEach((url, idx) => {
       setTimeout(() => {

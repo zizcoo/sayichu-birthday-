@@ -353,9 +353,9 @@ Here is to making even better memories together this year!</textarea>
         </fieldset>
 
         <div class="field">
-          <label for="custom-sticker-input">Upload Custom Stickers (PNG, WebP, JPG, or animated sticker &mdash; up to 6)</label>
-          <input id="custom-sticker-input" type="file" accept="image/*,.png,.jpg,.jpeg,.webp,.gif,.avif" multiple />
-          <span id="custom-sticker-status" class="field-hint" aria-live="polite">Transparent PNG or animated stickers appear on the card, scroll sections, and side accents (max 3 MB each)</span>
+          <label for="custom-sticker-input">Upload Custom Stickers (.tgs, .webm, .mp4, .png, .apng, .webp, .gif, .jpg, .avif, .bmp, .ico, .svg, .json &mdash; up to 6)</label>
+          <input id="custom-sticker-input" type="file" accept=".tgs,.webm,.mp4,.png,.apng,.webp,.gif,.jpg,.jpeg,.jfif,.avif,.bmp,.ico,.svg,.json,image/*,video/webm,video/mp4,application/x-tgsticker,application/gzip,application/json" multiple />
+          <span id="custom-sticker-status" class="field-hint" aria-live="polite">Supports Telegram Stickers (.tgs &amp; .webm), video loop stickers (.mp4), animated GIF/WebP/APNG, transparent PNG, JPG, AVIF, BMP, ICO, SVG &amp; Lottie JSON (up to 6 MB each)</span>
           <div id="custom-sticker-list" class="sticker-preview-row"></div>
         </div>
 

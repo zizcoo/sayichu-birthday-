@@ -1,67 +1,37 @@
-:root,
-[data-theme="neon-rgb"] {
-  --aura-1: rgba(244, 63, 94, 0.52);
-  --aura-2: rgba(37, 99, 235, 0.52);
-  --aura-3: rgba(249, 115, 22, 0.45);
+:root, [data-theme="neon-rgb"] {
+  --aura-1: rgba(244, 63, 94, 0.52); --aura-2: rgba(37, 99, 235, 0.52); --aura-3: rgba(249, 115, 22, 0.45);
   --bg-base: linear-gradient(135deg, #ffe4e6 0%, #f3e8ff 48%, #dbeafe 100%);
-  --board-surface: linear-gradient(165deg, rgba(255, 241, 242, 0.92) 0%, rgba(255, 255, 255, 0.94) 48%, rgba(239, 246, 255, 0.92) 100%);
+  --board-surface: linear-gradient(165deg, rgba(255, 241, 242, 0.92), rgba(255, 255, 255, 0.94), rgba(239, 246, 255, 0.92));
   --shell-grad: linear-gradient(125deg, #ff2e7e, #f97316, #38bdf8, #7c3aed);
-  --accent-1: #e11d48;
-  --accent-2: #2563eb;
-  --pill-bg: linear-gradient(90deg, #ffe4e6, #dbeafe);
-  --pill-fg: #9f1239;
+  --accent-1: #e11d48; --accent-2: #2563eb; --pill-bg: linear-gradient(90deg, #ffe4e6, #dbeafe); --pill-fg: #9f1239;
 }
-
 [data-theme="aurora"] {
-  --aura-1: rgba(6, 182, 212, 0.5);
-  --aura-2: rgba(236, 72, 153, 0.48);
-  --aura-3: rgba(139, 92, 246, 0.44);
+  --aura-1: rgba(6, 182, 212, 0.5); --aura-2: rgba(236, 72, 153, 0.48); --aura-3: rgba(139, 92, 246, 0.44);
   --bg-base: linear-gradient(135deg, #cffafe 0%, #fae8ff 50%, #e0e7ff 100%);
   --board-surface: linear-gradient(165deg, rgba(236, 254, 255, 0.92), rgba(255, 255, 255, 0.94), rgba(250, 232, 255, 0.92));
   --shell-grad: linear-gradient(125deg, #06b6d4, #ec4899, #8b5cf6, #2563eb);
-  --accent-1: #0284c7;
-  --accent-2: #db2777;
-  --pill-bg: linear-gradient(90deg, #cffafe, #fce7f3);
-  --pill-fg: #0369a1;
+  --accent-1: #0284c7; --accent-2: #db2777; --pill-bg: linear-gradient(90deg, #cffafe, #fce7f3); --pill-fg: #0369a1;
 }
-
 [data-theme="rose-sky"] {
-  --aura-1: rgba(251, 113, 133, 0.52);
-  --aura-2: rgba(251, 146, 60, 0.46);
-  --aura-3: rgba(56, 189, 248, 0.48);
+  --aura-1: rgba(251, 113, 133, 0.52); --aura-2: rgba(251, 146, 60, 0.46); --aura-3: rgba(56, 189, 248, 0.48);
   --bg-base: linear-gradient(135deg, #ffe4e6 0%, #ffedd5 48%, #e0f2fe 100%);
   --board-surface: linear-gradient(165deg, rgba(255, 241, 242, 0.93), rgba(255, 255, 255, 0.94), rgba(224, 242, 254, 0.92));
   --shell-grad: linear-gradient(125deg, #f43f5e, #fb923c, #38bdf8);
-  --accent-1: #e11d48;
-  --accent-2: #0284c7;
-  --pill-bg: linear-gradient(90deg, #ffe4e6, #ffedd5);
-  --pill-fg: #9f1239;
+  --accent-1: #e11d48; --accent-2: #0284c7; --pill-bg: linear-gradient(90deg, #ffe4e6, #ffedd5); --pill-fg: #9f1239;
 }
-
 [data-theme="lavender"] {
-  --aura-1: rgba(139, 92, 246, 0.52);
-  --aura-2: rgba(59, 130, 246, 0.48);
-  --aura-3: rgba(236, 72, 153, 0.44);
+  --aura-1: rgba(139, 92, 246, 0.52); --aura-2: rgba(59, 130, 246, 0.48); --aura-3: rgba(236, 72, 153, 0.44);
   --bg-base: linear-gradient(135deg, #ede9fe 0%, #dbeafe 50%, #fce7f3 100%);
   --board-surface: linear-gradient(165deg, rgba(245, 243, 255, 0.93), rgba(255, 255, 255, 0.94), rgba(239, 246, 255, 0.92));
   --shell-grad: linear-gradient(125deg, #7c3aed, #2563eb, #ec4899);
-  --accent-1: #6d28d9;
-  --accent-2: #2563eb;
-  --pill-bg: linear-gradient(90deg, #ede9fe, #dbeafe);
-  --pill-fg: #5b21b6;
+  --accent-1: #6d28d9; --accent-2: #2563eb; --pill-bg: linear-gradient(90deg, #ede9fe, #dbeafe); --pill-fg: #5b21b6;
 }
-
 [data-theme="candy"] {
-  --aura-1: rgba(249, 115, 22, 0.48);
-  --aura-2: rgba(236, 72, 153, 0.48);
-  --aura-3: rgba(20, 184, 166, 0.46);
+  --aura-1: rgba(249, 115, 22, 0.48); --aura-2: rgba(236, 72, 153, 0.48); --aura-3: rgba(20, 184, 166, 0.46);
   --bg-base: linear-gradient(135deg, #ffedd5 0%, #fce7f3 50%, #ccfbf1 100%);
   --board-surface: linear-gradient(165deg, rgba(255, 247, 237, 0.93), rgba(255, 255, 255, 0.94), rgba(240, 253, 250, 0.92));
   --shell-grad: linear-gradient(125deg, #f97316, #ec4899, #14b8a6);
-  --accent-1: #db2777;
-  --accent-2: #0d9488;
-  --pill-bg: linear-gradient(90deg, #ffedd5, #fce7f3);
-  --pill-fg: #9d174d;
+  --accent-1: #db2777; --accent-2: #0d9488; --pill-bg: linear-gradient(90deg, #ffedd5, #fce7f3); --pill-fg: #9d174d;
 }
 
 :root {
@@ -147,7 +117,7 @@
 .wing-violet { border-color: #a855f7; }
 
 .wing-label { font-size: 0.74rem; font-weight: 800; letter-spacing: 0.1em; color: var(--text-dark); }
-.wing-sticker-frame img { width: 58px; height: 58px; object-fit: contain; }
+.wing-sticker-frame img, .wing-sticker-frame video, .wing-media-node { width: 58px; height: 58px; object-fit: contain; display: inline-block; }
 
 /* Music Orb */
 @keyframes vinylSpin { to { transform: rotate(360deg); } }
@@ -333,7 +303,7 @@
   50% { transform: translateY(-6px) rotate(3deg); }
 }
 .cute-sticker { display: inline-flex; animation: stickerBounce 2.6s ease-in-out infinite; }
-.custom-gif-sticker { width: 52px; height: 52px; object-fit: contain; filter: drop-shadow(0 4px 8px rgba(15, 23, 42, 0.15)); }
+.custom-gif-sticker, .lottie-sticker-box { width: 54px; height: 54px; object-fit: contain; display: inline-block; vertical-align: middle; }
 
 .btn-rgb-primary {
   border: none;

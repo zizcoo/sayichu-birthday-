@@ -28,10 +28,95 @@
     bear: '<svg viewBox="0 0 48 48" width="36" height="36" aria-hidden="true"><circle cx="14" cy="15" r="5" fill="#f59e0b"/><circle cx="34" cy="15" r="5" fill="#f59e0b"/><circle cx="24" cy="26" r="13" fill="#fbbf24"/><circle cx="19" cy="24" r="2" fill="#0f172a"/><circle cx="29" cy="24" r="2" fill="#0f172a"/><ellipse cx="24" cy="29" rx="4" ry="3" fill="#fef3c7"/><circle cx="24" cy="28" r="1.5" fill="#0f172a"/></svg>'
   };
 
-  function normalizeCustomUrls(customStickers) {
-    if (Array.isArray(customStickers)) return customStickers.filter(Boolean);
-    if (typeof customStickers === 'string' && customStickers) return [customStickers];
-    return [];
+  const LOTTIE_CDN_URL = 'https://cdnjs.cloudflare.com/ajax/libs/bodymovin/5.12.2/lottie_light.min.js';
+  let lottieLoadPromise = null;
+
+  function ensureLottiePlayer() {
+    if (window.lottie && typeof window.lottie.loadAnimation === 'function') {
+      return Promise.resolve(window.lottie);
+    }
+    if (lottieLoadPromise) return lottieLoadPromise;
+    if (!document || typeof document.createElement !== 'function' || !document.head) {
+      return Promise.resolve(null);
+    }
+    lottieLoadPromise = new Promise((resolve) => {
+      const script = document.createElement('script');
+      script.src = LOTTIE_CDN_URL;
+      script.async = true;
+      script.onload = () => resolve(window.lottie || null);
+      script.onerror = () => resolve(null);
+      document.head.appendChild(script);
+    });
+    return lottieLoadPromise;
+  }
+
+  function mountLottieSticker(container, url) {
+    if (!container || !url || typeof fetch !== 'function') return;
+    Promise.all([
+      ensureLottiePlayer(),
+      fetch(url).then((r) => (r.ok ? r.json() : null)).catch(() => null)
+    ]).then(([lottieLib, animationData]) => {
+      if (lottieLib && animationData) {
+        container.textContent = '';
+        lottieLib.loadAnimation({
+          container,
+          renderer: 'svg',
+          loop: true,
+          autoplay: true,
+          animationData
+        });
+      } else {
+        container.innerHTML = STICKER_SVGS.sparkles;
+      }
+    });
+  }
+
+  function normalizeCustomStickers(customStickers) {
+    if (!customStickers) return [];
+    const list = Array.isArray(customStickers) ? customStickers : [customStickers];
+    return list
+      .map((entry) => {
+        if (typeof entry === 'string' && entry) {
+          return { url: entry, type: 'image' };
+        }
+        if (entry && typeof entry === 'object' && entry.url) {
+          return { url: entry.url, type: entry.type || 'image' };
+        }
+        return null;
+      })
+      .filter(Boolean);
+  }
+
+  function createCustomStickerNode(item, className) {
+    if (item.type === 'video') {
+      const vid = document.createElement('video');
+      vid.className = className;
+      vid.src = item.url;
+      vid.autoplay = true;
+      vid.loop = true;
+      vid.muted = true;
+      vid.playsInline = true;
+      vid.setAttribute('autoplay', '');
+      vid.setAttribute('loop', '');
+      vid.setAttribute('muted', '');
+      vid.setAttribute('playsinline', '');
+      if (typeof vid.play === 'function') {
+        Promise.resolve(vid.play()).catch(() => {});
+      }
+      return vid;
+    }
+    if (item.type === 'lottie') {
+      const box = document.createElement('span');
+      box.className = `${className} lottie-sticker-box`;
+      mountLottieSticker(box, item.url);
+      return box;
+    }
+    const img = document.createElement('img');
+    img.className = className;
+    img.decoding = 'async';
+    img.src = item.url;
+    img.alt = 'Birthday sticker';
+    return img;
   }
 
   function renderStickers(container, stickerIds, customStickers) {
@@ -47,12 +132,8 @@
       container.appendChild(badge);
     });
 
-    normalizeCustomUrls(customStickers).forEach((url) => {
-      const img = document.createElement('img');
-      img.className = 'custom-gif-sticker';
-      img.src = url;
-      img.alt = 'Birthday sticker';
-      container.appendChild(img);
+    normalizeCustomStickers(customStickers).forEach((item) => {
+      container.appendChild(createCustomStickerNode(item, 'custom-gif-sticker'));
     });
   }
 
@@ -147,18 +228,17 @@
     const parts = rawDate.split('-');
     const yearStr = parts[0] || '2026';
     const monthDay = parts.length >= 3 ? `${parts[1]} · ${parts[2]}` : '12 · 16';
-    const customUrls = normalizeCustomUrls(cardData && cardData.customStickerUrls);
+    const customItems = normalizeCustomStickers(
+      (cardData && (cardData.customStickers || cardData.customStickerUrls)) || []
+    );
 
     if (leftEl) {
       leftEl.textContent = '';
       leftEl.appendChild(makeWingToken(monthDay, glossyBalloonSvg('#ff3b7f', '#be185d', 42), 'wing-pink'));
-      if (customUrls[0]) {
+      if (customItems[0]) {
         const wrap = document.createElement('div');
         wrap.className = 'wing-glass-card wing-sticker-frame wing-blue';
-        const img = document.createElement('img');
-        img.src = customUrls[0];
-        img.alt = '';
-        wrap.appendChild(img);
+        wrap.appendChild(createCustomStickerNode(customItems[0], 'wing-media-node'));
         leftEl.appendChild(wrap);
       } else {
         leftEl.appendChild(makeWingToken('HBD', glossyBalloonSvg('#38bdf8', '#1d4ed8', 40), 'wing-blue'));
@@ -168,14 +248,11 @@
     if (rightEl) {
       rightEl.textContent = '';
       rightEl.appendChild(makeWingToken(yearStr, glossyBalloonSvg('#fb923c', '#c2410c', 42), 'wing-orange'));
-      const rightCustom = customUrls[1] || customUrls[0];
+      const rightCustom = customItems[1] || customItems[0];
       if (rightCustom) {
         const wrap = document.createElement('div');
         wrap.className = 'wing-glass-card wing-sticker-frame wing-violet';
-        const img = document.createElement('img');
-        img.src = rightCustom;
-        img.alt = '';
-        wrap.appendChild(img);
+        wrap.appendChild(createCustomStickerNode(rightCustom, 'wing-media-node'));
         rightEl.appendChild(wrap);
       } else {
         rightEl.appendChild(makeWingToken('PARTY', glossyBalloonSvg('#a855f7', '#6d28d9', 40), 'wing-violet'));
