@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex, nofollow, noarchive" />
+  <title>Birthday Card Studio — Friendship Memory &amp; Photo Upload</title>
+  <link rel="stylesheet" href="/prep.css" />
+</head>
+<body>
+  <header class="prep-hero">
+    <div class="prep-hero-inner">
+      <span class="privacy-badge">Private Memory Studio · Hidden from Google &amp; Social Media</span>
+      <h1>Create Her Romantic Friendship Birthday Card</h1>
+      <p>Upload your favorite memories directly from your phone or computer, pick the photos for her 3D turning cube &amp; polaroid wall, and write her line-by-line letter.</p>
+    </div>
+  </header>
+
+  <main class="prep-main">
+    <div id="prep-workspace" class="workspace-stack">
+      <!-- Quick Guide -->
+      <section id="guide-panel" class="studio-card guide-card" aria-label="How to upload and prepare the card">
+        <div class="step-tag">Quick Guide</div>
+        <h2>3 Easy Steps (No Login Needed!)</h2>
+        <ol class="guide-steps">
+          <li>
+            <strong>1. Add Photos From Your Device</strong>
+            <span>Tap below to choose PNG, JPG, WebP, or GIF photos. They stay private inside your card link—never posted to Google or social media.</span>
+          </li>
+          <li>
+            <strong>2. Tick the Best Memories</strong>
+            <span>Preview every photo below. Keep the green-checked photos for her 3D Cube Gallery, Friendship Letter, and Polaroid Scrapbook.</span>
+          </li>
+          <li>
+            <strong>3. Write Her Letter &amp; Copy Link</strong>
+            <span>Write a sweet multi-line friendship letter (each line animates in one by one!), choose her song, and generate her card link!</span>
+          </li>
+        </ol>
+      </section>
+
+      <!-- Step 1 & 2: Upload & Choose Photos -->
+      <section id="photo-panel" class="studio-card" aria-label="Upload and choose photos">
+        <div class="section-head">
+          <div>
+            <div class="step-tag">Step 1 &amp; 2</div>
+            <h2>Upload &amp; Choose Photos</h2>
+          </div>
+          <span id="selected-count-pill" class="count-pill" aria-live="polite">0 selected</span>
+        </div>
+
+        <label for="photo-file-input" id="drop-zone" class="drop-zone">
+          <input id="photo-file-input" type="file" accept="image/png,image/jpeg,image/webp,image/gif" multiple />
+          <strong id="drop-zone-title">Tap to pick photos or drag &amp; drop here</strong>
+          <span>Supports PNG, JPG, WebP, GIF (up to 20 photos, auto-optimized for instant loading)</span>
+        </label>
+        <p id="photo-error" class="form-error" role="alert" hidden></p>
+
+        <div id="photo-grid" class="photo-grid" aria-live="polite">
+          <p class="empty-hint" id="photo-empty-hint">No photos uploaded yet. Add at least 1 photo to preview here.</p>
+        </div>
+      </section>
+
+      <!-- Step 3: Customize Birthday Card Details -->
+      <section id="details-panel" class="studio-card" aria-label="Customize birthday card details">
+        <div class="step-tag">Step 3</div>
+        <h2>Personalize Her Romantic Friendship Card</h2>
+
+        <form id="card-form" class="card-form" novalidate>
+          <div class="form-two-col">
+            <div class="field">
+              <label for="recipient-name">Birthday Owner's Name</label>
+              <input id="recipient-name" type="text" maxlength="60" value="My Dearest Bestie" required />
+            </div>
+            <div class="field">
+              <label for="birthday-date">Birthday Date</label>
+              <input id="birthday-date" type="date" value="2026-12-16" required />
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="birthday-message">Friendship Love Letter (each line reveals smoothly line-by-line with her photo &amp; song!)</label>
+            <textarea id="birthday-message" rows="6" maxlength="3500">To someone truly irreplaceable in my life,
+Thank you for every late-night laugh, every warm hug, and every memory we share.
+Watching you shine brighter every year is my favorite gift.
+On 2026-12-16, I hope you feel surrounded by all the love you give to everyone else.
+May this new chapter bring gentle mornings, brave adventures, and endless joy.
+Happy Birthday, forever and always!</textarea>
+          </div>
+
+          <div class="field">
+            <label for="wish-message">Birthday Cake Candle-Blow Surprise Wish</label>
+            <textarea id="wish-message" rows="2" maxlength="600">You blew out the candles! Close your eyes and hold onto your wish — every dream in your heart deserves to come true this year!</textarea>
+          </div>
+
+          <div class="field">
+            <label for="birthday-lyrics">Song Lyrics (one line per row — glows in rhythm with the music!)</label>
+            <textarea id="birthday-lyrics" rows="4">Happy Birthday to you, my sweetest friend,
+Every laugh with you is a melody without end,
+May your heart stay warm and your skies stay bright,
+Happy Birthday to you, shine on tonight!</textarea>
+          </div>
+
+          <fieldset class="field fieldset-clean">
+            <legend class="field-label">Cute Romantic &amp; Friendship Stickers</legend>
+            <div class="sticker-choices" id="sticker-choices">
+              <label class="choice-chip"><input type="checkbox" value="heart" checked /> <span>Love Hearts</span></label>
+              <label class="choice-chip"><input type="checkbox" value="sparkles" checked /> <span>Golden Sparkles</span></label>
+              <label class="choice-chip"><input type="checkbox" value="cake" checked /> <span>Sweet Cake</span></label>
+              <label class="choice-chip"><input type="checkbox" value="balloon" /> <span>Pastel Balloons</span></label>
+              <label class="choice-chip"><input type="checkbox" value="bear" /> <span>Warm Bear Hug</span></label>
+              <label class="choice-chip"><input type="checkbox" value="party" /> <span>Party Confetti</span></label>
+            </div>
+          </fieldset>
+
+          <div class="form-two-col">
+            <div class="field">
+              <label for="custom-gif-input">Optional: Upload a Cute GIF Sticker</label>
+              <input id="custom-gif-input" type="file" accept="image/gif,image/webp" />
+              <span id="custom-gif-status" class="field-hint" aria-live="polite">Optional animated GIF/WebP sticker (max 3 MB)</span>
+            </div>
+            <div class="field">
+              <label for="song-mode">Background Birthday Song (Auto-Plays on Envelope Open!)</label>
+              <select id="song-mode">
+                <option value="builtin" selected>Built-in Sweet Music-Box Birthday Melody</option>
+                <option value="custom">Upload Custom MP3 / Song File</option>
+              </select>
+              <div id="custom-audio-wrap" class="custom-audio-wrap" hidden>
+                <label for="custom-audio-input">Upload Custom Audio Song</label>
+                <input id="custom-audio-input" type="file" accept="audio/mpeg,audio/mp3,audio/wav,audio/ogg,audio/mp4,audio/x-m4a,.mp3,.wav,.ogg,.m4a" />
+                <span id="custom-audio-status" class="field-hint" aria-live="polite">Upload MP3, WAV, OGG, or M4A (max 3 MB)</span>
+              </div>
+            </div>
+          </div>
+
+          <p id="form-error" class="form-error" role="alert" hidden></p>
+
+          <div class="generate-bar">
+            <button type="submit" id="generate-btn" class="btn-rgb btn-large">Generate Her Birthday Card Link</button>
+          </div>
+        </form>
+      </section>
+
+      <!-- Generated Shareable Link Result -->
+      <section id="result-panel" class="studio-card result-card" aria-label="Generated birthday card link" hidden>
+        <div class="step-tag">Ready to Send</div>
+        <h2>Her Romantic Birthday Card Link Is Ready!</h2>
+        <p class="helper-text">Copy and send this link to her! It opens straight to her envelope with zero loading screen, auto-starts the music on tap, and stays hidden from Google.</p>
+        <div class="link-box">
+          <input id="generated-link-input" type="text" readonly aria-label="Generated birthday card URL" />
+          <button type="button" id="copy-link-btn" class="btn-rgb">Copy Link</button>
+        </div>
+        <div class="result-actions">
+          <a id="open-card-link" class="btn-outline-dark" href="#" target="_blank" rel="noopener noreferrer">Preview Birthday Card</a>
+          <span id="copy-feedback" class="copy-feedback" aria-live="polite"></span>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <script src="/prep.js"></script>
+</body>
+</html>

@@ -1,0 +1,14 @@
+{
+  "name": "birthday-card",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Private photo upload & animated birthday card web app",
+  "scripts": {
+    "dev": "node server.js",
+    "start": "node server.js",
+    "test": "node tests/birthday-card.test.js"
+  },
+  "dependencies": {
+    "@vercel/blob": "^2.3.0"
+  }
+}
