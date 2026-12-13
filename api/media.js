@@ -23,9 +23,13 @@ module.exports = async function handler(req, res) {
       return;
     }
 
+    const ttl = typeof asset.maxAgeSec === 'number' ? asset.maxAgeSec : 2592000;
+    const cacheHeader = ttl > 0
+      ? `public, max-age=${ttl}, s-maxage=${ttl}`
+      : 'no-store';
     const extraHeaders = {
       'Content-Type': asset.mimeType,
-      'Cache-Control': 'public, max-age=31536000, s-maxage=31536000, immutable',
+      'Cache-Control': cacheHeader,
       'Accept-Ranges': 'bytes',
       'Content-Length': String(asset.buffer.length)
     };

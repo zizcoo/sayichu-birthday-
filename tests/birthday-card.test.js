@@ -260,6 +260,56 @@ test('AC-013: existing student-dashboard feature (FEAT-001) passes unchanged', (
   assert.match(out, /7 passed, 0 failed/);
 });
 
+// covers: FEAT-002/AC-005
+test('T012: generated birthday card links stay valid for 1 month (30 days) and expire automatically with 410 Gone on both /card/:id and /api/media', async () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'bday-ttl-'));
+  const prevDir = process.env.BIRTHDAY_DATA_DIR;
+  process.env.BIRTHDAY_DATA_DIR = tmpDir;
+
+  try {
+    const storage = require('../lib/storage');
+    const { validateCardPayload } = require('../lib/validation');
+    const cardHandler = require('../api/card');
+    const mediaHandler = require('../api/media');
+    const pngBytes = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x01]);
+
+    const photo = await storage.saveAsset({ buffer: pngBytes, mimeType: 'image/png', kind: 'photo' });
+    const parsed = validateCardPayload({ cubePhotos: [{ fileId: photo.fileId, caption: '' }] });
+    const saved = await storage.saveCard(parsed.data);
+
+    // 1. Freshly created card has expiresAt ~30 days in the future and opens 200 OK
+    assert.ok(saved.expiresAt, 'Saved card must record 1-month expiresAt timestamp');
+    const ttlDays = (Date.parse(saved.expiresAt) - Date.parse(saved.createdAt)) / (24 * 60 * 60 * 1000);
+    assert.strictEqual(Math.round(ttlDays), 30, 'Expiration window must be 30 days (1 month)');
+
+    const activeRes = await callHandler(cardHandler, { method: 'GET', url: `/card/${saved.cardId}` });
+    assert.strictEqual(activeRes.status, 200);
+
+    // 2. Backdate card beyond 1 month (31 days ago) -> /card/:id returns 410 Expired and /api/media blocks access
+    const expiredCardId = 'ExpCard123456789';
+    const pastCreated = new Date(Date.now() - 31 * 24 * 60 * 60 * 1000).toISOString();
+    const pastExpires = new Date(Date.now() - 1 * 24 * 60 * 60 * 1000).toISOString();
+    fs.writeFileSync(
+      path.join(tmpDir, 'cards', `${expiredCardId}.json`),
+      JSON.stringify({ ...saved, cardId: expiredCardId, createdAt: pastCreated, expiresAt: pastExpires }),
+      'utf8'
+    );
+
+    const expiredCardRes = await callHandler(cardHandler, { method: 'GET', url: `/card/${expiredCardId}` });
+    assert.strictEqual(expiredCardRes.status, 410, 'Expired card after 1 month must return 410 Gone');
+    assert.match(expiredCardRes.body.toString('utf8'), /Card Link Expired/i);
+
+    const expiredMediaRes = await callHandler(mediaHandler, {
+      method: 'GET',
+      url: `/api/media?card=${expiredCardId}&file=${photo.fileId}`
+    });
+    assert.strictEqual(expiredMediaRes.status, 404, 'Expired card media must no longer be served');
+  } finally {
+    if (prevDir === undefined) delete process.env.BIRTHDAY_DATA_DIR;
+    else process.env.BIRTHDAY_DATA_DIR = prevDir;
+  }
+});
+
 // covers: FEAT-002/AC-002
 // covers: FEAT-002/AC-005
 // covers: FEAT-002/AC-007

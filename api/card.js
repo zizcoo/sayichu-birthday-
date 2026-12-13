@@ -1,7 +1,7 @@
 const { URL } = require('url');
-const { renderCardHtml, renderNotFoundHtml } = require('../lib/cardTemplate');
+const { renderCardHtml, renderExpiredHtml, renderNotFoundHtml } = require('../lib/cardTemplate');
 const { sendHtml } = require('../lib/http');
-const { getCard } = require('../lib/storage');
+const { getCardStatus } = require('../lib/storage');
 
 function extractCardId(req) {
   if (req && req.query && typeof req.query.id === 'string' && req.query.id) {
@@ -36,13 +36,17 @@ module.exports = async function handler(req, res) {
 
   try {
     const cardId = extractCardId(req);
-    const card = await getCard(cardId);
-    if (!card) {
+    const result = await getCardStatus(cardId);
+    if (result.status === 'expired') {
+      sendHtml(res, 410, renderExpiredHtml());
+      return;
+    }
+    if (result.status !== 'ok' || !result.card) {
       sendHtml(res, 404, renderNotFoundHtml());
       return;
     }
 
-    sendHtml(res, 200, renderCardHtml(card));
+    sendHtml(res, 200, renderCardHtml(result.card));
   } catch (err) {
     console.error('[api/card]', err && err.message);
     sendHtml(res, 500, renderNotFoundHtml());

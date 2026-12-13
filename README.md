@@ -6,7 +6,8 @@ A public zero-passcode **Manual Section-by-Section Upload Studio** (`/`) and a z
   - **5 Vibrant RGB Background Themes** (`neon-rgb`, `aurora`, `rose-sky`, `lavender`, `candy`) & **4 Colorful RGB-Gradient Buttons** (`Letter`, `Memory & Photo`, `Memories`, `Birthday Wish`).
   - **5 Manual Photo + Manual Caption Sections** (3D Cube & Scroll-Down Story Photos, Memories Collage, Letter Photo, Memory & Photo Story pictures + sayings, Birthday Cake Wish Photo — blank captions stay blank, never auto-filled).
   - **3 Separate Labeled Song Slots** (**Main Background Song**, **Letter Song**, and **Memory & Photo Music**) with automatic track switching.
-  - **Glossy 3D Floating RGB Balloons & Stickers** (continuous colorful floating balloons, card balloon bouquets, built-in icons, and custom `PNG`/`WebP`/`JPG`/`GIF` sticker uploads).
+  - **Glossy 3D Floating RGB Balloons & Universal Stickers** (continuous colorful floating balloons, card balloon bouquets, built-in icons, and custom `.tgs` Telegram Lottie, `.webm`/`.mp4` video stickers, `.apng`, `.gif`, `.webp`, `.png`, `.jpg`, `.avif`, `.bmp`, `.ico`, `.svg`, and Lottie `.json` uploads up to 6 MB).
+  - **1-Month Automatic Expiration**: Every generated `/card/<id>` link and its attached media stay active for **1 month (30 days)** and automatically expire afterward (`410 Card Link Expired`).
 - **Zero-Spoiler Birthday Card (`/card/<id>`):**
   - Envelope shows **`For Htet Su Yi (Sayichu)`**, `2026-12-16`, and **`Open`** only.
   - **Camera Viewfinder Frame** (`● REC`, corner focus brackets, `ISO 400 · F/2.8`, battery bar, `2026.12.16` timestamp) around the **3D 4-Sided Rotating Cube** (`2.5s` per turn + swipe) and surprise photos.

@@ -683,6 +683,10 @@
         const fullUrl = `${window.location.origin}${data.url}`;
         generatedLinkInput.value = fullUrl;
         openCardLink.href = data.url;
+        const expiryNote = document.getElementById('link-expiry-note');
+        if (expiryNote && data.expiresAt) {
+          expiryNote.textContent = `Valid for 1 month (expires automatically on ${new Date(data.expiresAt).toLocaleDateString()}).`;
+        }
         resultPanel.hidden = false;
         const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
         resultPanel.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth' });

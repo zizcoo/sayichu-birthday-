@@ -23,7 +23,8 @@ module.exports = async function handler(req, res) {
     const saved = await saveCard(result.data);
     sendJson(res, 201, {
       cardId: saved.cardId,
-      url: `/card/${saved.cardId}`
+      url: `/card/${saved.cardId}`,
+      expiresAt: saved.expiresAt
     });
   } catch (err) {
     const msg = (err && err.message) || '';
