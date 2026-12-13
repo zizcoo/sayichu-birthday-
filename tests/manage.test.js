@@ -254,6 +254,8 @@ function registerManageTests(test, callHandler, readRel) {
       assert.match(vercelJson, /"\/manage"/);
       assert.match(readRel('public/recover.js'), /recoverOpenTabWithoutRefresh/, 'Zero-refresh live tab recovery script must exist');
       assert.match(readRel('public/prep.js'), /resyncMissingAssets/, 'prep.js must auto-resync missing assets without requiring page refresh');
+      assert.match(readRel('public/draftStore.js'), /bday_upload_draft_v1/, 'IndexedDB draft store must persist uploads across refreshes');
+      assert.match(readRel('public/index.html'), /\/draftStore\.js/, 'Upload Studio must load draftStore.js');
     } finally {
       Module._load = originalLoad;
       if (prevToken === undefined) delete process.env.BLOB_READ_WRITE_TOKEN;

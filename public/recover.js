@@ -96,7 +96,7 @@
       const blob = await extractMediaBlob(img);
       if (!blob) continue;
       const fileId = await uploadSingleOrChunked('photo', blob, `${gridId}-${i + 1}.webp`);
-      items.push({ fileId, caption: capInput ? capInput.value : '' });
+      items.push({ fileId, caption: capInput ? capInput.value : '', blob, name: `${gridId}-${i + 1}.webp`, mimeType: blob.type || 'image/webp' });
     }
     return items;
   }
@@ -110,7 +110,7 @@
       const blob = await extractMediaBlob(img);
       if (blob) {
         const fileId = await uploadSingleOrChunked('photo', blob, `${previewId}.webp`);
-        return { fileId, caption };
+        return { fileId, caption, blob, name: `${previewId}.webp`, mimeType: blob.type || 'image/webp' };
       }
     }
     if (caption && fallbackFileId) return { fileId: fallbackFileId, caption };
@@ -135,6 +135,7 @@
 
     const stickerChips = Array.from(document.querySelectorAll('#custom-sticker-list .sticker-chip-thumb'));
     const customStickerIds = [];
+    const recoveredStickers = [];
     for (let i = 0; i < stickerChips.length; i += 1) {
       const mediaEl = stickerChips[i].querySelector('img, video');
       if (!mediaEl) continue;
@@ -144,6 +145,13 @@
       const ext = (blob.type || '').includes('webm') ? 'webm' : (blob.type || '').includes('mp4') ? 'mp4' : 'png';
       const fileId = await uploadSingleOrChunked('sticker', blob, `sticker-${i + 1}.${ext}`);
       customStickerIds.push(fileId);
+      recoveredStickers.push({
+        fileId,
+        name: `sticker-${i + 1}.${ext}`,
+        mimeType: blob.type || 'image/png',
+        previewKind: mediaEl.tagName === 'VIDEO' ? 'video' : 'image',
+        blob
+      });
     }
 
     const songs = {};
@@ -178,11 +186,11 @@
           scrapbook: document.getElementById('label-scrapbook').value,
           wish: document.getElementById('label-wish').value
         },
-        cubePhotos,
-        scrapbookPhotos,
-        memoryPhotos,
-        letterPhoto,
-        wishPhoto,
+        cubePhotos: cubePhotos.map((p) => ({ fileId: p.fileId, caption: p.caption })),
+        scrapbookPhotos: scrapbookPhotos.map((p) => ({ fileId: p.fileId, caption: p.caption })),
+        memoryPhotos: memoryPhotos.map((p) => ({ fileId: p.fileId, caption: p.caption })),
+        letterPhoto: letterPhoto ? { fileId: letterPhoto.fileId, caption: letterPhoto.caption } : null,
+        wishPhoto: wishPhoto ? { fileId: wishPhoto.fileId, caption: wishPhoto.caption } : null,
         message: document.getElementById('birthday-message').value,
         lyrics: document.getElementById('birthday-lyrics').value,
         wishMessage: document.getElementById('wish-message').value,
@@ -216,6 +224,26 @@
       }
     }
 
+    // Also save recovered draft into IndexedDB so future refreshes keep every photo & sticker!
+    try {
+      await import('/draftStore.js');
+      if (window.BdayDraft) {
+        await window.BdayDraft.saveDraftRecord({
+          updatedAt: Date.now(),
+          fields: window.BdayDraft.readFormFields(),
+          cubePhotos,
+          scrapbookPhotos,
+          memoryPhotos,
+          letterPhoto: letterPhoto && letterPhoto.blob ? letterPhoto : null,
+          wishPhoto: wishPhoto && wishPhoto.blob ? wishPhoto : null,
+          customStickers: recoveredStickers,
+          songs: {}
+        });
+      }
+    } catch (e) {
+      console.warn('[recover] draft backup skipped:', e && e.message);
+    }
+
     await submitRecoveredCard();
 
     const cardForm = document.getElementById('card-form');
@@ -226,7 +254,27 @@
         ev.stopImmediatePropagation();
         if (generateBtn) generateBtn.disabled = true;
         try {
-          await submitRecoveredCard();
+          // Also save recovered draft into IndexedDB so future refreshes keep every photo & sticker!
+    try {
+      await import('/draftStore.js');
+      if (window.BdayDraft) {
+        await window.BdayDraft.saveDraftRecord({
+          updatedAt: Date.now(),
+          fields: window.BdayDraft.readFormFields(),
+          cubePhotos,
+          scrapbookPhotos,
+          memoryPhotos,
+          letterPhoto: letterPhoto && letterPhoto.blob ? letterPhoto : null,
+          wishPhoto: wishPhoto && wishPhoto.blob ? wishPhoto : null,
+          customStickers: recoveredStickers,
+          songs: {}
+        });
+      }
+    } catch (e) {
+      console.warn('[recover] draft backup skipped:', e && e.message);
+    }
+
+    await submitRecoveredCard();
         } finally {
           if (generateBtn) {
             generateBtn.disabled = false;

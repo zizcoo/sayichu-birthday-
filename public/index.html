@@ -18,6 +18,11 @@
 
   <main class="prep-main">
     <form id="card-form" class="workspace-stack" novalidate>
+      <div id="draft-restored-bar" class="studio-card" style="padding: 0.85rem 1.2rem; display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; background: #eff6ff; border-color: #bfdbfe;" hidden>
+        <span style="font-size: 0.9rem; font-weight: 600; color: #1e3a8a;">Saved photos &amp; text restored automatically (safe even if you refresh).</span>
+        <button type="button" id="clear-draft-btn" class="btn-remove" style="padding: 0.35rem 0.85rem;">Reset All</button>
+      </div>
+
       <!-- Visual Card Map with Live Animated Previews -->
       <section id="guide-panel" class="studio-card" aria-label="Visual preview of the birthday card">
         <div class="step-tag">Visual Card Preview</div>
@@ -384,6 +389,7 @@ Here is to making even better memories together this year!</textarea>
     </form>
   </main>
 
+  <script src="/draftStore.js"></script>
   <script src="/prep.js"></script>
 </body>
 </html>

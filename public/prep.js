@@ -14,10 +14,17 @@
   const memoryPhotos = [];
   const singleSlots = { letter: null, wish: null };
   const songSlots = { bg: null, letter: null, lyrics: null };
+  const songFiles = { bg: null, letter: null, lyrics: null };
+  const songNames = { bg: '', letter: '', lyrics: '' };
   const pendingSongUploads = { bg: null, letter: null, lyrics: null };
   const songErrors = { bg: '', letter: '', lyrics: '' };
   const customStickers = [];
   let pendingStickerUpload = null;
+  const saveDraft = () => {
+    if (window.BdayDraft) {
+      window.BdayDraft.scheduleStudioSave({ cubePhotos, scrapbookPhotos, memoryPhotos, singleSlots, customStickers, songSlots, songFiles, songNames });
+    }
+  };
 
   const cardForm = document.getElementById('card-form');
   const formError = document.getElementById('form-error');
@@ -263,6 +270,7 @@
         URL.revokeObjectURL(item.previewUrl);
         list.splice(index, 1);
         renderMultiPhotoGrid(list, gridId, emptyId, pillId, captionPlaceholder);
+        saveDraft();
       });
 
       bar.appendChild(num);
@@ -303,9 +311,12 @@
             fileId,
             name: file.name,
             caption: '',
+            blob: prepared.blob,
+            mimeType: prepared.mimeType,
             previewUrl: URL.createObjectURL(prepared.blob)
           });
           renderMultiPhotoGrid(list, gridId, emptyId, pillId, captionPlaceholder);
+          saveDraft();
         }
       } catch (err) {
         showError(errEl, err.message);
@@ -360,6 +371,7 @@
         URL.revokeObjectURL(entry.previewUrl);
         singleSlots[slotKey] = null;
         renderPreview('');
+        saveDraft();
       });
       preview.appendChild(img);
       preview.appendChild(nameSpan);
@@ -375,28 +387,33 @@
         const prepared = await resizeImageIfNeeded(file);
         const fileId = await uploadAsset('photo', file, prepared.blob, prepared.mimeType);
         if (singleSlots[slotKey]) URL.revokeObjectURL(singleSlots[slotKey].previewUrl);
-        singleSlots[slotKey] = { fileId, name: file.name, previewUrl: URL.createObjectURL(prepared.blob) };
+        singleSlots[slotKey] = { fileId, name: file.name, blob: prepared.blob, mimeType: prepared.mimeType, previewUrl: URL.createObjectURL(prepared.blob) };
         renderPreview('');
+        saveDraft();
       } catch (err) {
         renderPreview(err.message);
       }
     });
+    return renderPreview;
   }
 
   function startSongFileUpload(slotKey, file, statusEl) {
     songSlots[slotKey] = null;
+    songFiles[slotKey] = file;
+    songNames[slotKey] = file.name || `${slotKey}.mp3`;
     songErrors[slotKey] = '';
     statusEl.style.color = '#1d4ed8';
-    statusEl.textContent = `Uploading "${file.name}" (0%)...`;
+    statusEl.textContent = `Uploading "${songNames[slotKey]}" (0%)...`;
 
     const job = uploadAsset('audio', file, null, null, (pct) => {
-      statusEl.textContent = `Uploading "${file.name}" (${pct}%)...`;
+      statusEl.textContent = `Uploading "${songNames[slotKey]}" (${pct}%)...`;
     })
       .then((fileId) => {
         songSlots[slotKey] = fileId;
         songErrors[slotKey] = '';
         statusEl.style.color = '#15803d';
-        statusEl.textContent = `Song ready: ${file.name}`;
+        statusEl.textContent = `Song ready: ${songNames[slotKey]}`;
+        saveDraft();
         return fileId;
       })
       .catch((err) => {
@@ -481,6 +498,7 @@
           if (item.previewUrl) URL.revokeObjectURL(item.previewUrl);
           customStickers.splice(idx, 1);
           renderStickers();
+          saveDraft();
         });
         chip.appendChild(btn);
         listEl.appendChild(chip);
@@ -508,6 +526,8 @@
             customStickers.push({
               fileId,
               name: file.name,
+              blob: prepared.blob,
+              mimeType: prepared.mimeType,
               previewKind: prepared.previewKind || 'image',
               previewUrl: prepared.previewKind === 'lottie' ? '' : URL.createObjectURL(prepared.blob)
             });
@@ -515,6 +535,7 @@
           status.style.color = '#15803d';
           status.textContent = `${customStickers.length} custom sticker(s) ready`;
           renderStickers();
+          saveDraft();
         } catch (err) {
           status.style.color = '#b91c1c';
           status.textContent = `Sticker error: ${err.message}`;
@@ -524,63 +545,53 @@
       })();
       pendingStickerUpload = job;
     });
+    return renderStickers;
   }
 
   wireMultiPhotoSection({
-    inputId: 'cube-file-input',
-    zoneId: 'cube-drop-zone',
-    titleId: 'cube-drop-title',
-    errorId: 'cube-error',
-    gridId: 'cube-photo-grid',
-    emptyId: 'cube-empty-hint',
-    pillId: 'cube-count-pill',
-    list: cubePhotos,
-    maxItems: MAX_CUBE,
-    defaultTitle: 'Tap to upload 3D Cube photos or drag & drop',
-    captionPlaceholder: 'Optional camera frame caption...'
+    inputId: 'cube-file-input', zoneId: 'cube-drop-zone', titleId: 'cube-drop-title', errorId: 'cube-error',
+    gridId: 'cube-photo-grid', emptyId: 'cube-empty-hint', pillId: 'cube-count-pill', list: cubePhotos,
+    maxItems: MAX_CUBE, defaultTitle: 'Tap to upload 3D Cube photos or drag & drop', captionPlaceholder: 'Optional camera frame caption...'
   });
-
   wireMultiPhotoSection({
-    inputId: 'scrapbook-file-input',
-    zoneId: 'scrapbook-drop-zone',
-    titleId: 'scrapbook-drop-title',
-    errorId: 'scrapbook-error',
-    gridId: 'scrapbook-photo-grid',
-    emptyId: 'scrapbook-empty-hint',
-    pillId: 'scrapbook-count-pill',
-    list: scrapbookPhotos,
-    maxItems: MAX_SCRAPBOOK,
-    defaultTitle: 'Tap to upload Memories Collage photos',
-    captionPlaceholder: 'Manual caption (blank = no text)'
+    inputId: 'scrapbook-file-input', zoneId: 'scrapbook-drop-zone', titleId: 'scrapbook-drop-title', errorId: 'scrapbook-error',
+    gridId: 'scrapbook-photo-grid', emptyId: 'scrapbook-empty-hint', pillId: 'scrapbook-count-pill', list: scrapbookPhotos,
+    maxItems: MAX_SCRAPBOOK, defaultTitle: 'Tap to upload Memories Collage photos', captionPlaceholder: 'Manual caption (blank = no text)'
   });
-
   wireMultiPhotoSection({
-    inputId: 'memory-photo-input',
-    zoneId: 'memory-drop-zone',
-    titleId: 'memory-drop-title',
-    errorId: 'memory-error',
-    gridId: 'memory-photo-grid',
-    emptyId: 'memory-empty-hint',
-    pillId: '',
-    list: memoryPhotos,
-    maxItems: MAX_CUBE,
-    defaultTitle: 'Tap to upload Memory & Photo pictures (1–12 photos)',
-    captionPlaceholder: 'Manual photo caption (optional)'
+    inputId: 'memory-photo-input', zoneId: 'memory-drop-zone', titleId: 'memory-drop-title', errorId: 'memory-error',
+    gridId: 'memory-photo-grid', emptyId: 'memory-empty-hint', pillId: '', list: memoryPhotos,
+    maxItems: MAX_CUBE, defaultTitle: 'Tap to upload Memory & Photo pictures (1–12 photos)', captionPlaceholder: 'Manual photo caption (optional)'
   });
 
-  wireSinglePhotoSlot('letter', 'letter-photo-input', 'letter-photo-preview');
-  wireSinglePhotoSlot('wish', 'wish-photo-input', 'wish-photo-preview');
+  const renderLetterPreview = wireSinglePhotoSlot('letter', 'letter-photo-input', 'letter-photo-preview');
+  const renderWishPreview = wireSinglePhotoSlot('wish', 'wish-photo-input', 'wish-photo-preview');
 
   wireSongSlot('bg', 'song-bg-mode', 'song-bg-wrap', 'song-bg-input', 'song-bg-status');
   wireSongSlot('letter', 'song-letter-mode', 'song-letter-wrap', 'song-letter-input', 'song-letter-status');
   wireSongSlot('lyrics', 'song-lyrics-mode', 'song-lyrics-wrap', 'song-lyrics-input', 'song-lyrics-status');
-  wireCustomStickers();
+  const renderStickersUi = wireCustomStickers();
+
+  if (window.BdayDraft) {
+    window.BdayDraft.attachStudio({
+      cubePhotos, scrapbookPhotos, memoryPhotos, singleSlots, customStickers, songSlots, songFiles, songNames,
+      renderAll() {
+        renderMultiPhotoGrid(cubePhotos, 'cube-photo-grid', 'cube-empty-hint', 'cube-count-pill', 'Optional camera frame caption...');
+        renderMultiPhotoGrid(scrapbookPhotos, 'scrapbook-photo-grid', 'scrapbook-empty-hint', 'scrapbook-count-pill', 'Manual caption (blank = no text)');
+        renderMultiPhotoGrid(memoryPhotos, 'memory-photo-grid', 'memory-empty-hint', '', 'Manual photo caption (optional)');
+        if (renderLetterPreview) renderLetterPreview('');
+        if (renderWishPreview) renderWishPreview('');
+        if (renderStickersUi) renderStickersUi();
+      }
+    });
+  }
 
   async function reuploadFromPreviewUrl(kind, entry) {
-    if (!entry || !entry.previewUrl) return null;
-    const resp = await fetch(entry.previewUrl);
-    const blob = await resp.blob();
-    const newId = await uploadAsset(kind, { name: entry.name || `${kind}.bin`, type: blob.type }, blob, blob.type);
+    if (!entry) return null;
+    const blob = entry.blob || (entry.previewUrl ? await (await fetch(entry.previewUrl)).blob() : null);
+    if (!blob) return null;
+    const mime = entry.mimeType || blob.type || 'image/png';
+    const newId = await uploadAsset(kind, { name: entry.name || `${kind}.bin`, type: mime }, blob, mime);
     entry.fileId = newId;
     return newId;
   }
@@ -591,19 +602,19 @@
     for (const item of memoryPhotos) await reuploadFromPreviewUrl('photo', item);
     if (singleSlots.letter) await reuploadFromPreviewUrl('photo', singleSlots.letter);
     if (singleSlots.wish) await reuploadFromPreviewUrl('photo', singleSlots.wish);
-    for (const stk of customStickers) {
-      if (stk.previewUrl) await reuploadFromPreviewUrl('sticker', stk);
-    }
+    for (const stk of customStickers) await reuploadFromPreviewUrl('sticker', stk);
     for (const key of ['bg', 'letter', 'lyrics']) {
       if (songConfig[key] && songConfig[key].mode === 'custom') {
         const inputEl = document.getElementById(`song-${key}-input`);
         const statusEl = document.getElementById(`song-${key}-status`);
-        if (inputEl && inputEl.files && inputEl.files[0] && statusEl) {
-          const newSongId = await startSongFileUpload(key, inputEl.files[0], statusEl);
+        const audioFile = (inputEl && inputEl.files && inputEl.files[0]) || songFiles[key];
+        if (audioFile && statusEl) {
+          const newSongId = await startSongFileUpload(key, audioFile, statusEl);
           if (newSongId) songConfig[key].fileId = newSongId;
         }
       }
     }
+    saveDraft();
   }
 
   function buildSinglePhotoPayload(slotKey, captionInputId, fallbackFileId) {
@@ -648,10 +659,10 @@
             generateBtn.disabled = true;
             generateBtn.textContent = `Finishing ${slotLabels[key]} Upload...`;
             await pendingSongUploads[key];
-          } else if (!songSlots[key] && inputEl && inputEl.files && inputEl.files[0] && statusEl) {
+          } else if (!songSlots[key] && statusEl && ((inputEl && inputEl.files && inputEl.files[0]) || songFiles[key])) {
             generateBtn.disabled = true;
             generateBtn.textContent = `Uploading ${slotLabels[key]}...`;
-            await startSongFileUpload(key, inputEl.files[0], statusEl);
+            await startSongFileUpload(key, (inputEl && inputEl.files && inputEl.files[0]) || songFiles[key], statusEl);
           }
           generateBtn.disabled = false;
           generateBtn.textContent = 'Generate Birthday Card Link';
