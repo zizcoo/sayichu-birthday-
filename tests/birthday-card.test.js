@@ -260,6 +260,53 @@ test('AC-013: existing student-dashboard feature (FEAT-001) passes unchanged', (
   assert.match(out, /7 passed, 0 failed/);
 });
 
+// covers: BUG-002/REPRO
+test('BUG-002/REPRO: api/card extracts cardId from rewritten /card/:id pathname without req.query, generates alphanumeric Telegram-safe IDs, and recovers trailing-_ truncated links', async () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'bday-bug2-'));
+  const prevDir = process.env.BIRTHDAY_DATA_DIR;
+  process.env.BIRTHDAY_DATA_DIR = tmpDir;
+
+  try {
+    const storage = require('../lib/storage');
+    const { validateCardPayload } = require('../lib/validation');
+    const cardHandler = require('../api/card');
+    const pngBytes = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x05]);
+
+    const photo = await storage.saveAsset({ buffer: pngBytes, mimeType: 'image/png', kind: 'photo' });
+    assert.match(photo.fileId, /^[A-Za-z0-9]+$/, 'New asset IDs must be pure alphanumeric');
+
+    const parsed = validateCardPayload({ cubePhotos: [{ fileId: photo.fileId, caption: '' }] });
+    const savedCard = await storage.saveCard(parsed.data);
+    assert.match(savedCard.cardId, /^[A-Za-z0-9]{16}$/, 'New card IDs must be pure alphanumeric so Telegram never strips trailing _');
+
+    // Simulate Vercel nodejs26.x rewrite where req.url is '/card/<id>' and req.query is undefined
+    const vercelRewriteRes = await callHandler(cardHandler, {
+      method: 'GET',
+      url: `/card/${savedCard.cardId}`,
+      query: undefined
+    });
+    assert.strictEqual(vercelRewriteRes.status, 200, 'GET /card/:id without req.query must return 200 OK');
+    assert.match(vercelRewriteRes.body.toString('utf8'), /For Htet Su Yi \(Sayichu\)/);
+
+    // Simulate legacy 16-char card ending in '_' whose trailing '_' was chopped off by Telegram
+    const legacyId = 'v6ADAcneCMA6ODm_';
+    fs.writeFileSync(
+      path.join(tmpDir, 'cards', `${legacyId}.json`),
+      JSON.stringify({ ...savedCard, cardId: legacyId }),
+      'utf8'
+    );
+    const telegramTruncatedRes = await callHandler(cardHandler, {
+      method: 'GET',
+      url: '/card/v6ADAcneCMA6ODm',
+      query: undefined
+    });
+    assert.strictEqual(telegramTruncatedRes.status, 200, 'Telegram-truncated 15-char link must recover trailing _ card');
+  } finally {
+    if (prevDir === undefined) delete process.env.BIRTHDAY_DATA_DIR;
+    else process.env.BIRTHDAY_DATA_DIR = prevDir;
+  }
+});
+
 // covers: BUG-001/REPRO
 test('BUG-001/REPRO: padded MP3s, multi-chunk >3 MB MP3 uploads across all 3 song slots, and HTTP Range 206 streaming work end-to-end', async () => {
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'bday-mp3-'));
