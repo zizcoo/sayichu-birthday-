@@ -260,6 +260,79 @@ test('AC-013: existing student-dashboard feature (FEAT-001) passes unchanged', (
   assert.match(out, /7 passed, 0 failed/);
 });
 
+// covers: BUG-003/REPRO
+test('BUG-003/REPRO: AVIF Google Images stickers, quirky browser MIME strings, and >3 MB chunked animated GIF stickers upload and attach to cards', async () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'bday-stk-'));
+  const prevDir = process.env.BIRTHDAY_DATA_DIR;
+  process.env.BIRTHDAY_DATA_DIR = tmpDir;
+
+  try {
+    const { detectMagicMime, validateUploadAsset } = require('../lib/validation');
+    const uploadHandler = require('../api/upload');
+    const cardsHandler = require('../api/cards');
+    const { resetRateLimits } = require('../lib/rateLimit');
+    resetRateLimits();
+
+    // 1. AVIF image (ftypavif at bytes 4..12) must be detected as image/avif, NOT audio/mp4
+    const avifBytes = Buffer.from([0x00, 0x00, 0x00, 0x1c, 0x66, 0x74, 0x79, 0x70, 0x61, 0x76, 0x69, 0x66, 0x00]);
+    assert.strictEqual(detectMagicMime(avifBytes), 'image/avif');
+    assert.strictEqual(validateUploadAsset({ kind: 'sticker', mimeType: 'image/avif', buffer: avifBytes }).ok, true);
+
+    // 2. Quirky Windows MIME header (image/x-png / application/octet-stream) on valid PNG bytes must succeed
+    const pngBytes = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x01]);
+    assert.strictEqual(validateUploadAsset({ kind: 'sticker', mimeType: 'image/x-png', buffer: pngBytes }).ok, true);
+
+    // 3. >3 MB animated GIF sticker uploaded in 2 x 2 MB chunks succeeds and attaches to card
+    const bigGif = Buffer.alloc(3.6 * 1024 * 1024, 0x21);
+    Buffer.from('GIF89a').copy(bigGif, 0);
+    const chunkSize = 2 * 1024 * 1024;
+    let uploadId = null;
+    let stickerId = null;
+    for (let i = 0; i < 2; i += 1) {
+      const slice = bigGif.slice(i * chunkSize, (i + 1) * chunkSize);
+      const up = await callHandler(uploadHandler, {
+        method: 'POST',
+        ip: '198.51.100.99',
+        bodyObj: {
+          kind: 'sticker',
+          filename: 'idol-sticker.gif',
+          mimeType: 'image/gif',
+          uploadId,
+          chunkIndex: i,
+          totalChunks: 2,
+          dataBase64: slice.toString('base64')
+        }
+      });
+      assert.strictEqual(up.status, 201);
+      const body = JSON.parse(up.body.toString('utf8'));
+      uploadId = body.uploadId || uploadId;
+      if (body.fileId) stickerId = body.fileId;
+    }
+    assert.ok(stickerId, 'Chunked >3 MB animated GIF sticker must return fileId');
+
+    const avifUp = await callHandler(uploadHandler, {
+      method: 'POST',
+      ip: '198.51.100.99',
+      bodyObj: { kind: 'photo', mimeType: 'image/avif', dataBase64: avifBytes.toString('base64') }
+    });
+    assert.strictEqual(avifUp.status, 201);
+    const { fileId: photoId } = JSON.parse(avifUp.body.toString('utf8'));
+
+    const cardRes = await callHandler(cardsHandler, {
+      method: 'POST',
+      ip: '198.51.100.99',
+      bodyObj: {
+        cubePhotos: [{ fileId: photoId, caption: '' }],
+        customStickerIds: [stickerId]
+      }
+    });
+    assert.strictEqual(cardRes.status, 201);
+  } finally {
+    if (prevDir === undefined) delete process.env.BIRTHDAY_DATA_DIR;
+    else process.env.BIRTHDAY_DATA_DIR = prevDir;
+  }
+});
+
 // covers: BUG-002/REPRO
 test('BUG-002/REPRO: api/card extracts cardId from rewritten /card/:id pathname without req.query, generates alphanumeric Telegram-safe IDs, and recovers trailing-_ truncated links', async () => {
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'bday-bug2-'));

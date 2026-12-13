@@ -3,9 +3,11 @@
   const MAX_SCRAPBOOK = 20;
   const MAX_STICKERS = 6;
   const MAX_FILE_BYTES = 3 * 1024 * 1024;
+  const MAX_STICKER_BYTES = 6 * 1024 * 1024;
   const MAX_AUDIO_BYTES = 15 * 1024 * 1024;
   const CHUNK_BYTES = 2 * 1024 * 1024;
   const MAX_IMAGE_DIM = 1080;
+  const MAX_STICKER_DIM = 560;
 
   const cubePhotos = [];
   const scrapbookPhotos = [];
@@ -15,6 +17,7 @@
   const pendingSongUploads = { bg: null, letter: null, lyrics: null };
   const songErrors = { bg: '', letter: '', lyrics: '' };
   const customStickers = [];
+  let pendingStickerUpload = null;
 
   const cardForm = document.getElementById('card-form');
   const formError = document.getElementById('form-error');
@@ -31,6 +34,44 @@
     el.hidden = !msg;
   }
 
+  function isSupportedImageFile(file) {
+    if (!file) return false;
+    if (/^image\/(png|jpe?g|webp|gif|avif|x-png|pjpeg)$/i.test(file.type || '')) return true;
+    return /\.(png|jpe?g|webp|gif|avif)$/i.test(file.name || '');
+  }
+
+  async function prepareStickerFile(file) {
+    const lowerName = String(file.name || '').toLowerCase();
+    if (file.type === 'image/gif' || file.type === 'image/webp' || lowerName.endsWith('.gif') || lowerName.endsWith('.webp')) {
+      return { blob: file, mimeType: file.type || (lowerName.endsWith('.gif') ? 'image/gif' : 'image/webp') };
+    }
+    const imgUrl = URL.createObjectURL(file);
+    try {
+      const img = await new Promise((resolve, reject) => {
+        const el = new Image();
+        el.onload = () => resolve(el);
+        el.onerror = () => reject(new Error('Invalid sticker image.'));
+        el.src = imgUrl;
+      });
+      const scale = Math.min(1, MAX_STICKER_DIM / Math.max(img.width, img.height));
+      const isAvif = file.type === 'image/avif' || lowerName.endsWith('.avif');
+      if (scale === 1 && !isAvif && file.size <= 900 * 1024) {
+        return { blob: file, mimeType: file.type || 'image/png' };
+      }
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.max(1, Math.round(img.width * scale));
+      canvas.height = Math.max(1, Math.round(img.height * scale));
+      const ctx = canvas.getContext('2d');
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+      const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
+      return { blob: blob || file, mimeType: 'image/png' };
+    } catch {
+      return { blob: file, mimeType: file.type || 'image/png' };
+    } finally {
+      URL.revokeObjectURL(imgUrl);
+    }
+  }
   function fileToBase64(blob) {
     return new Promise((resolve, reject) => {
       const reader = new FileReader();
@@ -94,14 +135,19 @@
 
   async function uploadAsset(kind, file, preparedBlob, preparedMime, onProgress) {
     const blob = preparedBlob || file;
-    const mimeType = preparedMime || file.type || (kind === 'audio' ? 'audio/mpeg' : 'application/octet-stream');
-    const maxBytes = kind === 'audio' ? MAX_AUDIO_BYTES : MAX_FILE_BYTES;
+    const mimeType = preparedMime || file.type || (kind === 'audio' ? 'audio/mpeg' : 'image/png');
+    const maxBytes =
+      kind === 'audio'
+        ? MAX_AUDIO_BYTES
+        : kind === 'sticker' || kind === 'gif'
+          ? MAX_STICKER_BYTES
+          : MAX_FILE_BYTES;
     if (blob.size > maxBytes) {
-      const limitLabel = kind === 'audio' ? '15 MB' : '3 MB';
+      const limitLabel = kind === 'audio' ? '15 MB' : kind === 'sticker' || kind === 'gif' ? '6 MB' : '3 MB';
       throw new Error(`"${file.name}" exceeds the ${limitLabel} upload limit.`);
     }
 
-    if (kind !== 'audio' || blob.size <= CHUNK_BYTES) {
+    if (blob.size <= CHUNK_BYTES) {
       const dataBase64 = await fileToBase64(blob);
       const res = await fetch('/api/upload', {
         method: 'POST',
@@ -217,8 +263,8 @@
             showError(errEl, `Maximum ${maxItems} photos in this section.`);
             break;
           }
-          if (!/^image\/(png|jpeg|webp|gif)$/.test(file.type)) {
-            showError(errEl, `"${file.name}" must be PNG, JPG, WebP, or GIF.`);
+          if (!isSupportedImageFile(file)) {
+            showError(errEl, `"${file.name}" must be PNG, JPG, WebP, GIF, or AVIF.`);
             continue;
           }
           const prepared = await resizeImageIfNeeded(file);
@@ -393,22 +439,41 @@
       });
     }
 
-    input.addEventListener('change', async () => {
+    input.addEventListener('change', () => {
       const files = Array.from(input.files || []);
       input.value = '';
       if (files.length === 0) return;
+      status.style.color = '#1d4ed8';
       status.textContent = 'Uploading sticker...';
-      try {
-        for (const file of files) {
-          if (customStickers.length >= MAX_STICKERS) break;
-          const fileId = await uploadAsset('sticker', file);
-          customStickers.push({ fileId, name: file.name, previewUrl: URL.createObjectURL(file) });
+
+      const job = (async () => {
+        try {
+          for (const file of files) {
+            if (customStickers.length >= MAX_STICKERS) break;
+            if (!isSupportedImageFile(file)) {
+              throw new Error(`"${file.name}" must be a PNG, WebP, JPG, GIF, or AVIF sticker.`);
+            }
+            const prepared = await prepareStickerFile(file);
+            const fileId = await uploadAsset('sticker', file, prepared.blob, prepared.mimeType, (pct) => {
+              status.textContent = `Uploading "${file.name}" (${pct}%)...`;
+            });
+            customStickers.push({
+              fileId,
+              name: file.name,
+              previewUrl: URL.createObjectURL(prepared.blob)
+            });
+          }
+          status.style.color = '#15803d';
+          status.textContent = `${customStickers.length} custom sticker(s) ready`;
+          renderStickers();
+        } catch (err) {
+          status.style.color = '#b91c1c';
+          status.textContent = `Sticker error: ${err.message}`;
+        } finally {
+          if (pendingStickerUpload === job) pendingStickerUpload = null;
         }
-        status.textContent = `${customStickers.length} custom sticker(s) ready`;
-        renderStickers();
-      } catch (err) {
-        status.textContent = err.message;
-      }
+      })();
+      pendingStickerUpload = job;
     });
   }
 
@@ -479,6 +544,14 @@
       if (cubePhotos.length === 0) {
         showError(formError, 'Please upload at least 1 photo in Step 2 (3D Rotating Cube Photos).');
         return;
+      }
+
+      if (pendingStickerUpload) {
+        generateBtn.disabled = true;
+        generateBtn.textContent = 'Finishing Sticker Upload...';
+        await pendingStickerUpload;
+        generateBtn.disabled = false;
+        generateBtn.textContent = 'Generate Birthday Card Link';
       }
 
       const songConfig = {};
