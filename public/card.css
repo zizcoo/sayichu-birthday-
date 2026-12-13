@@ -745,7 +745,6 @@
 :focus-visible { outline: 3px solid #ffffff; box-shadow: 0 0 0 5px var(--accent-2); outline-offset: 2px; }
 .card-body, .card-body img, .card-body video { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
 .card-body img, .card-body video { pointer-events: none; -webkit-user-drag: none; }
-.cam-card-viewport, .cube-face { position: relative; }
 .cam-card-viewport::after, .cube-face::after { content: ""; position: absolute; inset: 0; z-index: 3; background: transparent; }
 
 @media (max-width: 1040px) { .side-wing { display: none; } }

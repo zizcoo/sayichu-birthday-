@@ -169,7 +169,7 @@
     if (!ringProgress) return;
     ringProgress.classList.remove('is-running');
     void ringProgress.getBoundingClientRect();
-    if (autoPlayEnabled && cubePhotos.length > 1) {
+    if (autoPlayEnabled && cubePhotos.length >= 1) {
       ringProgress.classList.add('is-running');
     }
   }
@@ -209,7 +209,7 @@
 
   function startAutoCube() {
     stopAutoCube();
-    if (!autoPlayEnabled || cubePhotos.length <= 1) return;
+    if (!autoPlayEnabled || cubePhotos.length === 0) return;
     resetProgressRing();
     slideTimer = setInterval(() => turnCube(1), SLIDE_INTERVAL_MS);
   }

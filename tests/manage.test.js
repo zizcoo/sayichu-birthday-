@@ -336,6 +336,21 @@ function registerManageTests(test, callHandler, readRel) {
       fs.rmSync(tmpDir, { recursive: true, force: true });
     }
   });
+
+  // covers: BUG-004/REPRO
+  test('BUG-004/REPRO: .cube-face keeps position:absolute (never overridden by position:relative) and 3D cube auto-spins even with 1 photo', () => {
+    const cardCss = readRel('public/card.css');
+    const cardJs = readRel('public/card.js');
+
+    assert.match(cardCss, /\.cube-face\s*\{[^}]*position\s*:\s*absolute/, '.cube-face must define position: absolute');
+    const relativeCubeFaceRe = /\.cube-face(?![-\w:])[^{]*\{[^}]*position\s*:\s*relative/;
+    assert.strictEqual(
+      relativeCubeFaceRe.test(cardCss),
+      false,
+      '.cube-face must NEVER be overridden with position: relative (causes 4 faces to stack vertically outside camera frame)'
+    );
+    assert.ok(!/cubePhotos\.length\s*<=\s*1/.test(cardJs), '3D cube should still auto-rotate smoothly when 1 photo is uploaded');
+  });
 }
 
 module.exports = { registerManageTests };
