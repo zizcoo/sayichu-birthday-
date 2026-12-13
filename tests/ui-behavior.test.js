@@ -23,6 +23,8 @@ function registerUiTests(test, readRel) {
     assert.match(html, /value="2026-12-16"/);
     assert.match(html, /maxlength="3500"/);
     assert.match(html, /<fieldset/);
+    assert.match(html, /Upload Your Own Cute Sticker/, 'Expected Sticker terminology instead of GIF');
+    assert.ok(!/Upload a Cute GIF/i.test(html), 'Must not say Upload a Cute GIF');
 
     assert.match(css, /--rgb-red\s*:/);
     assert.match(css, /--rgb-pink\s*:/);

@@ -222,10 +222,10 @@
     customGifInput.addEventListener('change', async () => {
       const file = customGifInput.files && customGifInput.files[0];
       if (!file) return;
-      customGifStatus.textContent = 'Uploading GIF...';
+      customGifStatus.textContent = 'Uploading sticker...';
       try {
-        customGifId = await uploadAsset('gif', file);
-        customGifStatus.textContent = `Uploaded: ${file.name}`;
+        customGifId = await uploadAsset('sticker', file);
+        customGifStatus.textContent = `Sticker added: ${file.name}`;
       } catch (err) {
         customGifId = null;
         customGifStatus.textContent = err.message;

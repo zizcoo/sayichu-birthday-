@@ -133,6 +133,8 @@ test('AC-003 & AC-004: validation checks magic bytes, size limits, long friendsh
   const spoof = Buffer.from('<script>alert(1)</script>', 'utf8');
 
   assert.strictEqual(validateUploadAsset({ kind: 'photo', mimeType: 'image/png', buffer: pngBytes }).ok, true);
+  assert.strictEqual(validateUploadAsset({ kind: 'gif', mimeType: 'image/png', buffer: pngBytes }).ok, true, 'Custom sticker upload must accept PNG stickers');
+  assert.strictEqual(validateUploadAsset({ kind: 'sticker', mimeType: 'image/png', buffer: pngBytes }).ok, true, 'kind:sticker must accept PNG stickers');
   assert.strictEqual(validateUploadAsset({ kind: 'gif', mimeType: 'image/gif', buffer: gifBytes }).ok, true);
   assert.strictEqual(validateUploadAsset({ kind: 'audio', mimeType: 'audio/wav', buffer: wavBytes }).ok, true);
   assert.strictEqual(validateUploadAsset({ kind: 'photo', mimeType: 'image/png', buffer: spoof }).ok, false);
