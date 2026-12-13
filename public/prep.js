@@ -3,6 +3,8 @@
   const MAX_SCRAPBOOK = 20;
   const MAX_STICKERS = 6;
   const MAX_FILE_BYTES = 3 * 1024 * 1024;
+  const MAX_AUDIO_BYTES = 15 * 1024 * 1024;
+  const CHUNK_BYTES = 2 * 1024 * 1024;
   const MAX_IMAGE_DIM = 1200;
 
   const cubePhotos = [];
@@ -10,6 +12,8 @@
   const memoryPhotos = [];
   const singleSlots = { letter: null, wish: null };
   const songSlots = { bg: null, letter: null, lyrics: null };
+  const pendingSongUploads = { bg: null, letter: null, lyrics: null };
+  const songErrors = { bg: '', letter: '', lyrics: '' };
   const customStickers = [];
 
   const cardForm = document.getElementById('card-form');
@@ -70,23 +74,69 @@
     }
   }
 
-  async function uploadAsset(kind, file, preparedBlob, preparedMime) {
-    const blob = preparedBlob || file;
-    const mimeType = preparedMime || file.type;
-    if (blob.size > MAX_FILE_BYTES) {
-      throw new Error(`"${file.name}" exceeds the 3 MB upload limit.`);
+  async function parseUploadResponse(res) {
+    const raw = await res.text();
+    let data = {};
+    try {
+      data = raw ? JSON.parse(raw) : {};
+    } catch {
+      throw new Error(res.status === 413 ? 'Audio chunk too large for server.' : `Upload failed (${res.status}).`);
     }
-    const dataBase64 = await fileToBase64(blob);
-    const res = await fetch('/api/upload', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ kind, filename: file.name, mimeType, dataBase64 })
-    });
-    const data = await res.json();
     if (!res.ok) {
-      throw new Error(data.error || 'Upload failed.');
+      throw new Error(data.error || `Upload failed (${res.status}).`);
     }
-    return data.fileId;
+    return data;
+  }
+
+  async function uploadAsset(kind, file, preparedBlob, preparedMime, onProgress) {
+    const blob = preparedBlob || file;
+    const mimeType = preparedMime || file.type || (kind === 'audio' ? 'audio/mpeg' : 'application/octet-stream');
+    const maxBytes = kind === 'audio' ? MAX_AUDIO_BYTES : MAX_FILE_BYTES;
+    if (blob.size > maxBytes) {
+      const limitLabel = kind === 'audio' ? '15 MB' : '3 MB';
+      throw new Error(`"${file.name}" exceeds the ${limitLabel} upload limit.`);
+    }
+
+    if (kind !== 'audio' || blob.size <= CHUNK_BYTES) {
+      const dataBase64 = await fileToBase64(blob);
+      const res = await fetch('/api/upload', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ kind, filename: file.name, mimeType, dataBase64 })
+      });
+      const data = await parseUploadResponse(res);
+      if (typeof onProgress === 'function') onProgress(100);
+      return data.fileId;
+    }
+
+    const totalChunks = Math.ceil(blob.size / CHUNK_BYTES);
+    let uploadId = null;
+    for (let i = 0; i < totalChunks; i += 1) {
+      const chunkBlob = blob.slice(i * CHUNK_BYTES, (i + 1) * CHUNK_BYTES);
+      const dataBase64 = await fileToBase64(chunkBlob);
+      const res = await fetch('/api/upload', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          kind,
+          filename: file.name,
+          mimeType,
+          uploadId,
+          chunkIndex: i,
+          totalChunks,
+          dataBase64
+        })
+      });
+      const data = await parseUploadResponse(res);
+      uploadId = data.uploadId || uploadId;
+      if (typeof onProgress === 'function') {
+        onProgress(Math.round(((i + 1) / totalChunks) * 100));
+      }
+      if (i === totalChunks - 1) {
+        return data.fileId;
+      }
+    }
+    throw new Error('Incomplete chunked upload.');
   }
 
   function renderMultiPhotoGrid(list, gridId, emptyId, pillId, captionPlaceholder) {
@@ -253,6 +303,39 @@
     });
   }
 
+  function startSongFileUpload(slotKey, file, statusEl) {
+    songSlots[slotKey] = null;
+    songErrors[slotKey] = '';
+    statusEl.style.color = '#1d4ed8';
+    statusEl.textContent = `Uploading "${file.name}" (0%)...`;
+
+    const job = uploadAsset('audio', file, null, null, (pct) => {
+      statusEl.textContent = `Uploading "${file.name}" (${pct}%)...`;
+    })
+      .then((fileId) => {
+        songSlots[slotKey] = fileId;
+        songErrors[slotKey] = '';
+        statusEl.style.color = '#15803d';
+        statusEl.textContent = `Song ready: ${file.name}`;
+        return fileId;
+      })
+      .catch((err) => {
+        songSlots[slotKey] = null;
+        songErrors[slotKey] = err.message || 'Could not upload audio file.';
+        statusEl.style.color = '#b91c1c';
+        statusEl.textContent = `Upload error: ${songErrors[slotKey]}`;
+        return null;
+      })
+      .finally(() => {
+        if (pendingSongUploads[slotKey] === job) {
+          pendingSongUploads[slotKey] = null;
+        }
+      });
+
+    pendingSongUploads[slotKey] = job;
+    return job;
+  }
+
   function wireSongSlot(slotKey, modeId, wrapId, inputId, statusId) {
     const modeEl = document.getElementById(modeId);
     const wrapEl = document.getElementById(wrapId);
@@ -262,19 +345,17 @@
 
     modeEl.addEventListener('change', () => {
       wrapEl.hidden = modeEl.value !== 'custom';
+      if (modeEl.value === 'custom' && !songSlots[slotKey] && !pendingSongUploads[slotKey] && inputEl.files && inputEl.files[0]) {
+        startSongFileUpload(slotKey, inputEl.files[0], statusEl);
+      }
     });
 
-    inputEl.addEventListener('change', async () => {
+    inputEl.addEventListener('change', () => {
       const file = inputEl.files && inputEl.files[0];
       if (!file) return;
-      statusEl.textContent = 'Uploading song...';
-      try {
-        songSlots[slotKey] = await uploadAsset('audio', file);
-        statusEl.textContent = `Uploaded: ${file.name}`;
-      } catch (err) {
-        songSlots[slotKey] = null;
-        statusEl.textContent = err.message;
-      }
+      if (modeEl.value !== 'custom') modeEl.value = 'custom';
+      wrapEl.hidden = false;
+      startSongFileUpload(slotKey, file, statusEl);
     });
   }
 
@@ -404,9 +485,28 @@
       };
       for (const key of ['bg', 'letter', 'lyrics']) {
         const mode = document.getElementById(`song-${key}-mode`).value;
-        if (mode === 'custom' && !songSlots[key]) {
-          showError(formError, `Please upload an audio file for ${slotLabels[key]} or switch it to Built-in Melody.`);
-          return;
+        const inputEl = document.getElementById(`song-${key}-input`);
+        const statusEl = document.getElementById(`song-${key}-status`);
+        if (mode === 'custom') {
+          if (pendingSongUploads[key]) {
+            generateBtn.disabled = true;
+            generateBtn.textContent = `Finishing ${slotLabels[key]} Upload...`;
+            await pendingSongUploads[key];
+          } else if (!songSlots[key] && inputEl && inputEl.files && inputEl.files[0] && statusEl) {
+            generateBtn.disabled = true;
+            generateBtn.textContent = `Uploading ${slotLabels[key]}...`;
+            await startSongFileUpload(key, inputEl.files[0], statusEl);
+          }
+          generateBtn.disabled = false;
+          generateBtn.textContent = 'Generate Birthday Card Link';
+
+          if (!songSlots[key]) {
+            const detail = songErrors[key]
+              ? `${slotLabels[key]} failed: ${songErrors[key]}`
+              : `Please choose an MP3/audio file for ${slotLabels[key]} or switch it to Built-in Melody.`;
+            showError(formError, detail);
+            return;
+          }
         }
         songConfig[key] = { mode, fileId: mode === 'custom' ? songSlots[key] : null };
       }

@@ -260,6 +260,114 @@ test('AC-013: existing student-dashboard feature (FEAT-001) passes unchanged', (
   assert.match(out, /7 passed, 0 failed/);
 });
 
+// covers: BUG-001/REPRO
+test('BUG-001/REPRO: padded MP3s, multi-chunk >3 MB MP3 uploads across all 3 song slots, and HTTP Range 206 streaming work end-to-end', async () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'bday-mp3-'));
+  const prevDir = process.env.BIRTHDAY_DATA_DIR;
+  process.env.BIRTHDAY_DATA_DIR = tmpDir;
+
+  try {
+    const { detectMagicMime } = require('../lib/validation');
+    const uploadHandler = require('../api/upload');
+    const cardsHandler = require('../api/cards');
+    const mediaHandler = require('../api/media');
+    const { resetRateLimits } = require('../lib/rateLimit');
+    resetRateLimits();
+
+    // 1. Padded MP3 (128 zero bytes before valid MPEG Layer III frame 0xFF 0xFB 0x90 0x64)
+    const paddedMp3 = Buffer.alloc(4.4 * 1024 * 1024, 0x55);
+    paddedMp3.fill(0x00, 0, 128);
+    paddedMp3[128] = 0xff;
+    paddedMp3[129] = 0xfb;
+    paddedMp3[130] = 0x90;
+    paddedMp3[131] = 0x64;
+    assert.strictEqual(detectMagicMime(paddedMp3.slice(0, 4096)), 'audio/mpeg', 'Padded MP3 must be detected as audio/mpeg');
+
+    // 2. Upload 4.4 MB MP3 in 3 x <=2 MB chunks (stays under Vercel 4.5 MB limit)
+    const chunkSize = 2 * 1024 * 1024;
+    const totalChunks = Math.ceil(paddedMp3.length / chunkSize);
+    let uploadId = null;
+    let mp3FileId = null;
+
+    for (let i = 0; i < totalChunks; i += 1) {
+      const slice = paddedMp3.slice(i * chunkSize, (i + 1) * chunkSize);
+      const res = await callHandler(uploadHandler, {
+        method: 'POST',
+        ip: '198.51.100.88',
+        bodyObj: {
+          kind: 'audio',
+          filename: 'favorite-song.mp3',
+          mimeType: 'audio/mpeg',
+          uploadId,
+          chunkIndex: i,
+          totalChunks,
+          dataBase64: slice.toString('base64')
+        }
+      });
+      assert.strictEqual(res.status, 201, `Chunk ${i} upload failed: ${res.body.toString('utf8')}`);
+      const payload = JSON.parse(res.body.toString('utf8'));
+      uploadId = payload.uploadId || uploadId;
+      if (payload.fileId) mp3FileId = payload.fileId;
+    }
+    assert.ok(mp3FileId, 'Final chunk must return fileId');
+
+    // 3. Create card using this custom MP3 across all 3 song slots (bg, letter, lyrics)
+    const pngBytes = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x01]);
+    const photoUp = await callHandler(uploadHandler, {
+      method: 'POST',
+      ip: '198.51.100.88',
+      bodyObj: { kind: 'photo', mimeType: 'image/png', dataBase64: pngBytes.toString('base64') }
+    });
+    const { fileId: photoId } = JSON.parse(photoUp.body.toString('utf8'));
+
+    const cardRes = await callHandler(cardsHandler, {
+      method: 'POST',
+      ip: '198.51.100.88',
+      bodyObj: {
+        cubePhotos: [{ fileId: photoId, caption: '' }],
+        songs: {
+          bg: { mode: 'custom', fileId: mp3FileId },
+          letter: { mode: 'custom', fileId: mp3FileId },
+          lyrics: { mode: 'custom', fileId: mp3FileId }
+        }
+      }
+    });
+    assert.strictEqual(cardRes.status, 201);
+    const { cardId } = JSON.parse(cardRes.body.toString('utf8'));
+
+    // 4. Stream via HTTP Range (206 Partial Content) across chunk boundary
+    const req = new EventEmitter();
+    req.method = 'GET';
+    req.url = `/api/media?card=${encodeURIComponent(cardId)}&file=${encodeURIComponent(mp3FileId)}`;
+    req.headers = { range: 'bytes=2097000-2097300' };
+    const chunks = [];
+    const headers = {};
+    const rangeRes = await new Promise((resolve, reject) => {
+      const res = {
+        statusCode: 200,
+        setHeader(k, v) { headers[k.toLowerCase()] = v; },
+        end(d) {
+          if (d) chunks.push(Buffer.from(d));
+          resolve({ status: res.statusCode, headers, body: Buffer.concat(chunks) });
+        }
+      };
+      Promise.resolve(mediaHandler(req, res)).catch(reject);
+    });
+    assert.strictEqual(rangeRes.status, 206);
+    assert.strictEqual(rangeRes.headers['accept-ranges'], 'bytes');
+    assert.ok(rangeRes.body.equals(paddedMp3.slice(2097000, 2097301)));
+
+    // 5. Verify prep.js awaits pendingSongUploads and uses chunked 15 MB audio upload
+    const prepJs = readRel('public/prep.js');
+    assert.match(prepJs, /MAX_AUDIO_BYTES\s*=\s*15\s*\*\s*1024\s*\*\s*1024/);
+    assert.match(prepJs, /pendingSongUploads/);
+    assert.match(prepJs, /totalChunks/);
+  } finally {
+    if (prevDir === undefined) delete process.env.BIRTHDAY_DATA_DIR;
+    else process.env.BIRTHDAY_DATA_DIR = prevDir;
+  }
+});
+
 registerUiTests(test, readRel);
 
 async function run() {
