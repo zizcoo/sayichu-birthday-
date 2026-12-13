@@ -5,6 +5,15 @@
   const cardData = dataEl ? JSON.parse(dataEl.textContent) : null;
   if (!cardData) return;
 
+  const cubePhotos = Array.isArray(cardData.cubePhotos) && cardData.cubePhotos.length > 0
+    ? cardData.cubePhotos
+    : cardData.photos || [];
+
+  const labels = Object.assign(
+    { letter: 'Letter', lyrics: 'Song & Lyrics', scrapbook: 'Memories', wish: 'Birthday Wish' },
+    cardData.buttonLabels || {}
+  );
+
   const stageEnvelope = document.getElementById('stage-envelope');
   const stageBox = document.getElementById('stage-box');
   const stageInterior = document.getElementById('stage-interior');
@@ -19,6 +28,7 @@
   const cubeGallery = document.getElementById('cube-gallery');
   const cubeRotor = document.getElementById('cube-rotor');
   const cubeImgs = [0, 1, 2, 3].map((i) => document.getElementById(`cube-img-${i}`));
+  const cubeCaption = document.getElementById('cube-caption');
   const slideCounter = document.getElementById('slide-counter');
   const ringProgress = document.getElementById('ring-progress');
   const prevSlideBtn = document.getElementById('prev-slide-btn');
@@ -44,26 +54,29 @@
   let activeLyricIndex = 0;
   let modalMode = '';
   let lastTriggerEl = null;
-  let userMutedSong = false;
 
   if (window.CardStickers) {
     window.CardStickers.renderStickers(
       document.getElementById('box-stickers'),
       cardData.stickerIds,
-      cardData.customGifUrl
+      cardData.customStickerUrls
     );
     window.CardStickers.renderStickers(
       document.getElementById('interior-stickers'),
       cardData.stickerIds,
-      cardData.customGifUrl
+      cardData.customStickerUrls
     );
     window.CardStickers.renderEdgeFloats(document.getElementById('ambient-floats'));
+    window.CardStickers.renderSideWings(
+      document.getElementById('side-wing-left'),
+      document.getElementById('side-wing-right'),
+      cardData
+    );
   }
 
-  const player = window.CardAudio
-    ? window.CardAudio.createBirthdayPlayer({
-        songMode: cardData.songMode,
-        customAudioUrl: cardData.customAudioUrl,
+  const audio = window.CardAudio && window.CardAudio.createMultiTrackController
+    ? window.CardAudio.createMultiTrackController({
+        songs: cardData.songs,
         lineCount: (cardData.lyrics || []).length,
         onStateChange(playing) {
           if (musicOrbBtn) musicOrbBtn.setAttribute('aria-pressed', String(playing));
@@ -83,7 +96,8 @@
       const active = idx === activeLyricIndex;
       li.classList.toggle('is-active-line', active);
       if (active) li.setAttribute('aria-current', 'true');
-      else li.attrs && delete li.attrs['aria-current'];
+      else if (typeof li.removeAttribute === 'function') li.removeAttribute('aria-current');
+      else if (li.attrs) delete li.attrs['aria-current'];
     });
   }
 
@@ -91,33 +105,32 @@
     if (!ringProgress) return;
     ringProgress.classList.remove('is-running');
     void ringProgress.getBoundingClientRect();
-    if (autoPlayEnabled && (cardData.photos || []).length > 1) {
+    if (autoPlayEnabled && cubePhotos.length > 1) {
       ringProgress.classList.add('is-running');
     }
   }
 
-  /**
-   * Rotates the 4-face 3D cube by delta * 90deg and assigns the incoming photo seamlessly.
-   */
   function turnCube(delta) {
-    const photos = cardData.photos || [];
-    if (photos.length === 0) return;
+    if (cubePhotos.length === 0) return;
 
     cubeStep += delta;
-    photoIndex = ((photoIndex + delta) % photos.length + photos.length) % photos.length;
+    photoIndex = ((photoIndex + delta) % cubePhotos.length + cubePhotos.length) % cubePhotos.length;
     const faceIdx = ((cubeStep % 4) + 4) % 4;
-    const nextPhoto = photos[photoIndex];
+    const nextPhoto = cubePhotos[photoIndex];
 
     if (cubeImgs[faceIdx]) {
       cubeImgs[faceIdx].src = nextPhoto.url;
-      cubeImgs[faceIdx].alt = nextPhoto.alt;
+      cubeImgs[faceIdx].alt = nextPhoto.alt || 'Birthday photo';
     }
     if (cubeRotor) {
       cubeRotor.style.setProperty('--cube-angle', `${-cubeStep * 90}deg`);
       cubeRotor.dataset.step = String(cubeStep);
     }
+    if (cubeCaption) {
+      cubeCaption.textContent = nextPhoto.caption || '';
+    }
     if (slideCounter) {
-      slideCounter.textContent = `${photoIndex + 1} / ${photos.length}`;
+      slideCounter.textContent = `${photoIndex + 1} / ${cubePhotos.length}`;
     }
     resetProgressRing();
   }
@@ -132,7 +145,7 @@
 
   function startAutoCube() {
     stopAutoCube();
-    if (!autoPlayEnabled || (cardData.photos || []).length <= 1) return;
+    if (!autoPlayEnabled || cubePhotos.length <= 1) return;
     resetProgressRing();
     slideTimer = setInterval(() => turnCube(1), SLIDE_INTERVAL_MS);
   }
@@ -141,10 +154,9 @@
     if (!envelopeBtn || envelopeBtn.classList.contains('is-opening')) return;
     envelopeBtn.classList.add('is-opening');
 
-    // Auto-start birthday song immediately on tap gesture & show subtle floating vinyl orb
     if (musicOrbBtn) musicOrbBtn.hidden = false;
-    if (player && !userMutedSong) player.start();
-    if (window.CardConfetti) window.CardConfetti.burst({ count: 60, originY: 0.48 });
+    if (audio) audio.activateTrack('bg');
+    if (window.CardConfetti) window.CardConfetti.burst({ count: 55, originY: 0.48 });
 
     const reducedMotion =
       typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -152,12 +164,12 @@
       stageEnvelope.hidden = true;
       stageBox.hidden = false;
       if (openBoxBtn) openBoxBtn.focus();
-    }, reducedMotion ? 80 : 1200);
+    }, reducedMotion ? 80 : 1150);
   }
 
   function openCardBox() {
-    if (player && !userMutedSong) player.start();
-    if (window.CardConfetti) window.CardConfetti.burst({ count: 85, originY: 0.42 });
+    if (audio) audio.activateTrack('bg');
+    if (window.CardConfetti) window.CardConfetti.burst({ count: 80, originY: 0.42 });
     stageBox.hidden = true;
     stageInterior.hidden = false;
     startAutoCube();
@@ -165,35 +177,37 @@
   }
 
   function currentFeaturedPhoto() {
-    const photos = cardData.photos || [];
-    return photos[photoIndex] || photos[0] || null;
+    return cubePhotos[photoIndex] || cubePhotos[0] || null;
   }
 
   function openSurprise(mode, triggerEl) {
     if (!modalEl || !modalTitleEl || !modalContentEl || !window.CardSurprises) return;
     modalMode = mode;
     lastTriggerEl = triggerEl || null;
-    if (player && !userMutedSong) player.start();
 
-    const photo = currentFeaturedPhoto();
+    const fallbackPhoto = currentFeaturedPhoto();
     if (mode === 'letter') {
-      modalTitleEl.textContent = `A Letter For ${cardData.recipientName}`;
-      window.CardSurprises.renderLetterSurprise(modalContentEl, cardData, photo);
+      if (audio) audio.activateTrack('letter');
+      modalTitleEl.textContent = labels.letter;
+      window.CardSurprises.renderLetterSurprise(modalContentEl, cardData, fallbackPhoto);
     } else if (mode === 'lyrics') {
-      modalTitleEl.textContent = 'Our Melody & Glowing Words';
+      if (audio) audio.activateTrack('lyrics');
+      modalTitleEl.textContent = labels.lyrics;
       window.CardSurprises.renderLyricsSurprise(
         modalContentEl,
         cardData,
-        photo,
+        fallbackPhoto,
         activeLyricIndex,
-        player ? player.isPlaying() : false
+        audio ? audio.isPlaying() : false
       );
     } else if (mode === 'scrapbook') {
-      modalTitleEl.textContent = 'Our Polaroid Memory Scrapbook';
+      if (audio) audio.activateTrack('bg');
+      modalTitleEl.textContent = labels.scrapbook;
       window.CardSurprises.renderScrapbookSurprise(modalContentEl, cardData);
     } else if (mode === 'wish') {
-      modalTitleEl.textContent = 'Make Your Birthday Wish';
-      window.CardSurprises.renderWishCakeSurprise(modalContentEl, cardData, photo, () => {
+      if (audio) audio.activateTrack('bg');
+      modalTitleEl.textContent = labels.wish;
+      window.CardSurprises.renderWishCakeSurprise(modalContentEl, cardData, fallbackPhoto, () => {
         if (window.CardConfetti) window.CardConfetti.burst({ count: 75, originY: 0.55 });
       });
     }
@@ -205,9 +219,13 @@
 
   function closeCardModal() {
     if (!modalEl || modalEl.hidden) return;
+    const closedMode = modalMode;
     if (window.CardSurprises) window.CardSurprises.clearLetterTimers();
     modalEl.hidden = true;
     modalMode = '';
+    if ((closedMode === 'letter' || closedMode === 'lyrics') && audio) {
+      audio.activateTrack('bg');
+    }
     if (cardViewport) cardViewport.inert = false;
     if (lastTriggerEl) lastTriggerEl.focus();
   }
@@ -215,10 +233,9 @@
   if (envelopeBtn) envelopeBtn.addEventListener('click', openEnvelope);
   if (openBoxBtn) openBoxBtn.addEventListener('click', openCardBox);
 
-  if (musicOrbBtn && player) {
+  if (musicOrbBtn && audio) {
     musicOrbBtn.addEventListener('click', () => {
-      player.toggle();
-      userMutedSong = !player.isPlaying();
+      audio.toggleMute();
     });
   }
 
@@ -238,7 +255,7 @@
     autoplayToggleBtn.addEventListener('click', () => {
       autoPlayEnabled = !autoPlayEnabled;
       autoplayToggleBtn.setAttribute('aria-pressed', String(autoPlayEnabled));
-      autoplayToggleBtn.textContent = autoPlayEnabled ? 'Hold Cube' : 'Spin Cube';
+      autoplayToggleBtn.textContent = autoPlayEnabled ? 'Pause' : 'Play';
       if (autoPlayEnabled) startAutoCube();
       else stopAutoCube();
     });

@@ -1,31 +1,19 @@
 (function () {
-  const MAX_PHOTOS = 20;
+  const MAX_CUBE = 12;
+  const MAX_SCRAPBOOK = 20;
+  const MAX_STICKERS = 6;
   const MAX_FILE_BYTES = 3 * 1024 * 1024;
   const MAX_IMAGE_DIM = 1200;
 
-  const uploadedPhotos = [];
-  let customGifId = null;
-  let customAudioId = null;
-
-  const dropZone = document.getElementById('drop-zone');
-  const dropZoneTitle = document.getElementById('drop-zone-title');
-  const photoInput = document.getElementById('photo-file-input');
-  const photoError = document.getElementById('photo-error');
-  const photoGrid = document.getElementById('photo-grid');
-  const photoEmptyHint = document.getElementById('photo-empty-hint');
-  const selectedCountPill = document.getElementById('selected-count-pill');
-
-  const customGifInput = document.getElementById('custom-gif-input');
-  const customGifStatus = document.getElementById('custom-gif-status');
-  const songModeSelect = document.getElementById('song-mode');
-  const customAudioWrap = document.getElementById('custom-audio-wrap');
-  const customAudioInput = document.getElementById('custom-audio-input');
-  const customAudioStatus = document.getElementById('custom-audio-status');
+  const cubePhotos = [];
+  const scrapbookPhotos = [];
+  const singleSlots = { letter: null, lyrics: null, wish: null };
+  const songSlots = { bg: null, letter: null, lyrics: null };
+  const customStickers = [];
 
   const cardForm = document.getElementById('card-form');
   const formError = document.getElementById('form-error');
   const generateBtn = document.getElementById('generate-btn');
-
   const resultPanel = document.getElementById('result-panel');
   const generatedLinkInput = document.getElementById('generated-link-input');
   const copyLinkBtn = document.getElementById('copy-link-btn');
@@ -51,12 +39,9 @@
     });
   }
 
-  /**
-   * Scales down large camera photos client-side while preserving animated GIFs untouched.
-   */
   async function resizeImageIfNeeded(file) {
-    if (file.type === 'image/gif') {
-      return { blob: file, mimeType: 'image/gif' };
+    if (file.type === 'image/gif' || file.type === 'image/webp') {
+      return { blob: file, mimeType: file.type };
     }
     const imgUrl = URL.createObjectURL(file);
     try {
@@ -103,192 +88,351 @@
     return data.fileId;
   }
 
-  function updatePhotoSummary() {
-    const selectedCount = uploadedPhotos.filter((p) => p.selected).length;
-    if (selectedCountPill) selectedCountPill.textContent = `${selectedCount} selected`;
-    if (photoEmptyHint) photoEmptyHint.hidden = uploadedPhotos.length > 0;
-  }
+  function renderMultiPhotoGrid(list, gridId, emptyId, pillId, captionPlaceholder) {
+    const grid = document.getElementById(gridId);
+    const emptyHint = document.getElementById(emptyId);
+    const pill = document.getElementById(pillId);
+    if (!grid) return;
 
-  function togglePhotoSelection(fileId, isSelected) {
-    const item = uploadedPhotos.find((p) => p.fileId === fileId);
-    if (!item) return;
-    item.selected = isSelected;
-    renderPhotoGrid();
-  }
+    Array.from(grid.querySelectorAll('.photo-tile')).forEach((n) => n.remove());
+    if (pill) pill.textContent = `${list.length} photo${list.length === 1 ? '' : 's'}`;
+    if (emptyHint) emptyHint.hidden = list.length > 0;
 
-  function removePhoto(fileId) {
-    const idx = uploadedPhotos.findIndex((p) => p.fileId === fileId);
-    if (idx < 0) return;
-    URL.revokeObjectURL(uploadedPhotos[idx].previewUrl);
-    uploadedPhotos.splice(idx, 1);
-    renderPhotoGrid();
-  }
-
-  function renderPhotoGrid() {
-    if (!photoGrid) return;
-    Array.from(photoGrid.querySelectorAll('.photo-tile')).forEach((n) => n.remove());
-
-    uploadedPhotos.forEach((item) => {
+    list.forEach((item, index) => {
       const tile = document.createElement('div');
-      tile.className = `photo-tile${item.selected ? ' is-selected' : ''}`;
+      tile.className = 'photo-tile';
 
       const img = document.createElement('img');
       img.src = item.previewUrl;
       img.alt = item.name;
 
+      const body = document.createElement('div');
+      body.className = 'photo-tile-body';
+
+      const captionInput = document.createElement('input');
+      captionInput.type = 'text';
+      captionInput.maxLength = 120;
+      captionInput.placeholder = captionPlaceholder;
+      captionInput.value = item.caption;
+      captionInput.setAttribute('aria-label', `Manual caption for photo ${index + 1}`);
+      captionInput.addEventListener('input', () => {
+        item.caption = captionInput.value;
+      });
+
       const bar = document.createElement('div');
       bar.className = 'photo-tile-bar';
-
-      const toggleLabel = document.createElement('label');
-      toggleLabel.className = 'photo-toggle';
-      const checkbox = document.createElement('input');
-      checkbox.type = 'checkbox';
-      checkbox.checked = item.selected;
-      checkbox.addEventListener('change', () => togglePhotoSelection(item.fileId, checkbox.checked));
-      const labelText = document.createElement('span');
-      labelText.textContent = item.selected ? 'Included' : 'Skipped';
-      toggleLabel.appendChild(checkbox);
-      toggleLabel.appendChild(labelText);
+      const num = document.createElement('span');
+      num.textContent = `#${index + 1}`;
 
       const removeBtn = document.createElement('button');
       removeBtn.type = 'button';
       removeBtn.className = 'btn-remove';
       removeBtn.textContent = 'Remove';
-      removeBtn.addEventListener('click', () => removePhoto(item.fileId));
+      removeBtn.addEventListener('click', () => {
+        URL.revokeObjectURL(item.previewUrl);
+        list.splice(index, 1);
+        renderMultiPhotoGrid(list, gridId, emptyId, pillId, captionPlaceholder);
+      });
 
-      bar.appendChild(toggleLabel);
+      bar.appendChild(num);
       bar.appendChild(removeBtn);
+      body.appendChild(captionInput);
+      body.appendChild(bar);
       tile.appendChild(img);
-      tile.appendChild(bar);
-      photoGrid.appendChild(tile);
+      tile.appendChild(body);
+      grid.appendChild(tile);
     });
-    updatePhotoSummary();
   }
 
-  async function handlePhotoFiles(fileList) {
-    showError(photoError, '');
-    const files = Array.from(fileList || []);
-    if (files.length === 0) return;
-    if (dropZoneTitle) dropZoneTitle.textContent = 'Uploading your photos...';
+  function wireMultiPhotoSection({ inputId, zoneId, titleId, errorId, gridId, emptyId, pillId, list, maxItems, defaultTitle, captionPlaceholder }) {
+    const input = document.getElementById(inputId);
+    const zone = document.getElementById(zoneId);
+    const titleEl = document.getElementById(titleId);
+    const errEl = document.getElementById(errorId);
 
-    try {
-      for (const file of files) {
-        if (uploadedPhotos.length >= MAX_PHOTOS) {
-          showError(photoError, `Maximum ${MAX_PHOTOS} photos per card.`);
-          break;
+    async function handleFiles(fileList) {
+      showError(errEl, '');
+      const files = Array.from(fileList || []);
+      if (files.length === 0) return;
+      if (titleEl) titleEl.textContent = 'Uploading photos...';
+
+      try {
+        for (const file of files) {
+          if (list.length >= maxItems) {
+            showError(errEl, `Maximum ${maxItems} photos in this section.`);
+            break;
+          }
+          if (!/^image\/(png|jpeg|webp|gif)$/.test(file.type)) {
+            showError(errEl, `"${file.name}" must be PNG, JPG, WebP, or GIF.`);
+            continue;
+          }
+          const prepared = await resizeImageIfNeeded(file);
+          const fileId = await uploadAsset('photo', file, prepared.blob, prepared.mimeType);
+          list.push({
+            fileId,
+            name: file.name,
+            caption: '',
+            previewUrl: URL.createObjectURL(prepared.blob)
+          });
+          renderMultiPhotoGrid(list, gridId, emptyId, pillId, captionPlaceholder);
         }
-        if (!/^image\/(png|jpeg|webp|gif)$/.test(file.type)) {
-          showError(photoError, `"${file.name}" is not a PNG, JPG, WebP, or GIF image.`);
-          continue;
-        }
-        const prepared = await resizeImageIfNeeded(file);
-        const fileId = await uploadAsset('photo', file, prepared.blob, prepared.mimeType);
-        uploadedPhotos.push({
-          fileId,
-          name: file.name,
-          previewUrl: URL.createObjectURL(prepared.blob),
-          selected: true
-        });
-        renderPhotoGrid();
+      } catch (err) {
+        showError(errEl, err.message);
+      } finally {
+        if (titleEl) titleEl.textContent = defaultTitle;
       }
-    } catch (err) {
-      showError(photoError, err.message);
-    } finally {
-      if (dropZoneTitle) dropZoneTitle.textContent = 'Tap to pick photos or drag & drop here';
+    }
+
+    if (input) {
+      input.addEventListener('change', () => {
+        handleFiles(input.files);
+        input.value = '';
+      });
+    }
+    if (zone) {
+      zone.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        zone.classList.add('is-dragover');
+      });
+      zone.addEventListener('dragleave', () => zone.classList.remove('is-dragover'));
+      zone.addEventListener('drop', (e) => {
+        e.preventDefault();
+        zone.classList.remove('is-dragover');
+        handleFiles(e.dataTransfer.files);
+      });
     }
   }
 
-  if (photoInput) {
-    photoInput.addEventListener('change', () => {
-      handlePhotoFiles(photoInput.files);
-      photoInput.value = '';
-    });
-  }
+  function wireSinglePhotoSlot(slotKey, inputId, previewId) {
+    const input = document.getElementById(inputId);
+    const preview = document.getElementById(previewId);
+    if (!input || !preview) return;
 
-  if (dropZone) {
-    dropZone.addEventListener('dragover', (e) => {
-      e.preventDefault();
-      dropZone.classList.add('is-dragover');
-    });
-    dropZone.addEventListener('dragleave', () => dropZone.classList.remove('is-dragover'));
-    dropZone.addEventListener('drop', (e) => {
-      e.preventDefault();
-      dropZone.classList.remove('is-dragover');
-      handlePhotoFiles(e.dataTransfer.files);
-    });
-  }
+    function renderPreview(statusText) {
+      preview.textContent = '';
+      const entry = singleSlots[slotKey];
+      if (!entry) {
+        if (statusText) preview.textContent = statusText;
+        return;
+      }
+      const img = document.createElement('img');
+      img.src = entry.previewUrl;
+      img.alt = entry.name;
+      const nameSpan = document.createElement('span');
+      nameSpan.className = 'field-hint';
+      nameSpan.textContent = entry.name;
+      const clearBtn = document.createElement('button');
+      clearBtn.type = 'button';
+      clearBtn.className = 'btn-remove';
+      clearBtn.textContent = 'Clear';
+      clearBtn.addEventListener('click', () => {
+        URL.revokeObjectURL(entry.previewUrl);
+        singleSlots[slotKey] = null;
+        renderPreview('');
+      });
+      preview.appendChild(img);
+      preview.appendChild(nameSpan);
+      preview.appendChild(clearBtn);
+    }
 
-  if (customGifInput) {
-    customGifInput.addEventListener('change', async () => {
-      const file = customGifInput.files && customGifInput.files[0];
+    input.addEventListener('change', async () => {
+      const file = input.files && input.files[0];
+      input.value = '';
       if (!file) return;
-      customGifStatus.textContent = 'Uploading sticker...';
+      preview.textContent = 'Uploading photo...';
       try {
-        customGifId = await uploadAsset('sticker', file);
-        customGifStatus.textContent = `Sticker added: ${file.name}`;
+        const prepared = await resizeImageIfNeeded(file);
+        const fileId = await uploadAsset('photo', file, prepared.blob, prepared.mimeType);
+        if (singleSlots[slotKey]) URL.revokeObjectURL(singleSlots[slotKey].previewUrl);
+        singleSlots[slotKey] = { fileId, name: file.name, previewUrl: URL.createObjectURL(prepared.blob) };
+        renderPreview('');
       } catch (err) {
-        customGifId = null;
-        customGifStatus.textContent = err.message;
+        renderPreview(err.message);
       }
     });
   }
 
-  if (songModeSelect && customAudioWrap) {
-    songModeSelect.addEventListener('change', () => {
-      customAudioWrap.hidden = songModeSelect.value !== 'custom';
+  function wireSongSlot(slotKey, modeId, wrapId, inputId, statusId) {
+    const modeEl = document.getElementById(modeId);
+    const wrapEl = document.getElementById(wrapId);
+    const inputEl = document.getElementById(inputId);
+    const statusEl = document.getElementById(statusId);
+    if (!modeEl || !wrapEl || !inputEl || !statusEl) return;
+
+    modeEl.addEventListener('change', () => {
+      wrapEl.hidden = modeEl.value !== 'custom';
+    });
+
+    inputEl.addEventListener('change', async () => {
+      const file = inputEl.files && inputEl.files[0];
+      if (!file) return;
+      statusEl.textContent = 'Uploading song...';
+      try {
+        songSlots[slotKey] = await uploadAsset('audio', file);
+        statusEl.textContent = `Uploaded: ${file.name}`;
+      } catch (err) {
+        songSlots[slotKey] = null;
+        statusEl.textContent = err.message;
+      }
     });
   }
 
-  if (customAudioInput) {
-    customAudioInput.addEventListener('change', async () => {
-      const file = customAudioInput.files && customAudioInput.files[0];
-      if (!file) return;
-      customAudioStatus.textContent = 'Uploading song...';
+  function wireCustomStickers() {
+    const input = document.getElementById('custom-sticker-input');
+    const status = document.getElementById('custom-sticker-status');
+    const listEl = document.getElementById('custom-sticker-list');
+    if (!input || !status || !listEl) return;
+
+    function renderStickers() {
+      listEl.textContent = '';
+      customStickers.forEach((item, idx) => {
+        const chip = document.createElement('span');
+        chip.className = 'sticker-chip-thumb';
+        const img = document.createElement('img');
+        img.src = item.previewUrl;
+        img.alt = item.name;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'btn-remove';
+        btn.textContent = 'x';
+        btn.setAttribute('aria-label', `Remove sticker ${item.name}`);
+        btn.addEventListener('click', () => {
+          URL.revokeObjectURL(item.previewUrl);
+          customStickers.splice(idx, 1);
+          renderStickers();
+        });
+        chip.appendChild(img);
+        chip.appendChild(btn);
+        listEl.appendChild(chip);
+      });
+    }
+
+    input.addEventListener('change', async () => {
+      const files = Array.from(input.files || []);
+      input.value = '';
+      if (files.length === 0) return;
+      status.textContent = 'Uploading sticker...';
       try {
-        customAudioId = await uploadAsset('audio', file);
-        customAudioStatus.textContent = `Uploaded: ${file.name}`;
+        for (const file of files) {
+          if (customStickers.length >= MAX_STICKERS) break;
+          const fileId = await uploadAsset('sticker', file);
+          customStickers.push({ fileId, name: file.name, previewUrl: URL.createObjectURL(file) });
+        }
+        status.textContent = `${customStickers.length} custom sticker(s) ready`;
+        renderStickers();
       } catch (err) {
-        customAudioId = null;
-        customAudioStatus.textContent = err.message;
+        status.textContent = err.message;
       }
     });
+  }
+
+  wireMultiPhotoSection({
+    inputId: 'cube-file-input',
+    zoneId: 'cube-drop-zone',
+    titleId: 'cube-drop-title',
+    errorId: 'cube-error',
+    gridId: 'cube-photo-grid',
+    emptyId: 'cube-empty-hint',
+    pillId: 'cube-count-pill',
+    list: cubePhotos,
+    maxItems: MAX_CUBE,
+    defaultTitle: 'Tap to upload 3D Cube photos or drag & drop',
+    captionPlaceholder: 'Optional camera frame caption...'
+  });
+
+  wireMultiPhotoSection({
+    inputId: 'scrapbook-file-input',
+    zoneId: 'scrapbook-drop-zone',
+    titleId: 'scrapbook-drop-title',
+    errorId: 'scrapbook-error',
+    gridId: 'scrapbook-photo-grid',
+    emptyId: 'scrapbook-empty-hint',
+    pillId: 'scrapbook-count-pill',
+    list: scrapbookPhotos,
+    maxItems: MAX_SCRAPBOOK,
+    defaultTitle: 'Tap to upload Memories Collage photos',
+    captionPlaceholder: 'Manual caption (blank = no text)'
+  });
+
+  wireSinglePhotoSlot('letter', 'letter-photo-input', 'letter-photo-preview');
+  wireSinglePhotoSlot('lyrics', 'lyrics-photo-input', 'lyrics-photo-preview');
+  wireSinglePhotoSlot('wish', 'wish-photo-input', 'wish-photo-preview');
+
+  wireSongSlot('bg', 'song-bg-mode', 'song-bg-wrap', 'song-bg-input', 'song-bg-status');
+  wireSongSlot('letter', 'song-letter-mode', 'song-letter-wrap', 'song-letter-input', 'song-letter-status');
+  wireSongSlot('lyrics', 'song-lyrics-mode', 'song-lyrics-wrap', 'song-lyrics-input', 'song-lyrics-status');
+  wireCustomStickers();
+
+  function buildSinglePhotoPayload(slotKey, captionInputId, fallbackFileId) {
+    const captionEl = document.getElementById(captionInputId);
+    const caption = captionEl ? captionEl.value.trim() : '';
+    const uploaded = singleSlots[slotKey];
+    if (uploaded) return { fileId: uploaded.fileId, caption };
+    if (caption && fallbackFileId) return { fileId: fallbackFileId, caption };
+    return null;
   }
 
   if (cardForm) {
     cardForm.addEventListener('submit', async (event) => {
       event.preventDefault();
       showError(formError, '');
-      const selectedPhotoIds = uploadedPhotos.filter((p) => p.selected).map((p) => p.fileId);
-      if (selectedPhotoIds.length === 0) {
-        showError(formError, 'Please upload and keep at least 1 photo checked before generating the link.');
-        return;
-      }
-      const songMode = songModeSelect.value;
-      if (songMode === 'custom' && !customAudioId) {
-        showError(formError, 'Please upload a custom audio song or switch back to the built-in melody.');
+
+      if (cubePhotos.length === 0) {
+        showError(formError, 'Please upload at least 1 photo in Step 2 (3D Rotating Cube Photos).');
         return;
       }
 
+      const songConfig = {};
+      const slotLabels = {
+        bg: 'Main Card Background Song',
+        letter: 'Letter Song',
+        lyrics: 'Song & Lyrics Music'
+      };
+      for (const key of ['bg', 'letter', 'lyrics']) {
+        const mode = document.getElementById(`song-${key}-mode`).value;
+        if (mode === 'custom' && !songSlots[key]) {
+          showError(formError, `Please upload an audio file for ${slotLabels[key]} or switch it to Built-in Melody.`);
+          return;
+        }
+        songConfig[key] = { mode, fileId: mode === 'custom' ? songSlots[key] : null };
+      }
+
+      const checkedTheme = document.querySelector('input[name="card-theme"]:checked');
+      const theme = checkedTheme ? checkedTheme.value : 'aurora';
       const stickerIds = Array.from(document.querySelectorAll('#sticker-choices input:checked')).map((el) => el.value);
+      const firstCubeId = cubePhotos[0].fileId;
+
       generateBtn.disabled = true;
-      generateBtn.textContent = 'Creating Her Link...';
+      generateBtn.textContent = 'Creating Link...';
 
       try {
+        const payload = {
+          recipientName: document.getElementById('recipient-name').value,
+          date: document.getElementById('birthday-date').value,
+          theme,
+          buttonLabels: {
+            letter: document.getElementById('label-letter').value,
+            lyrics: document.getElementById('label-lyrics').value,
+            scrapbook: document.getElementById('label-scrapbook').value,
+            wish: document.getElementById('label-wish').value
+          },
+          cubePhotos: cubePhotos.map((p) => ({ fileId: p.fileId, caption: p.caption })),
+          scrapbookPhotos: scrapbookPhotos.map((p) => ({ fileId: p.fileId, caption: p.caption })),
+          letterPhoto: buildSinglePhotoPayload('letter', 'letter-photo-caption', firstCubeId),
+          lyricsPhoto: buildSinglePhotoPayload('lyrics', 'lyrics-photo-caption', firstCubeId),
+          wishPhoto: buildSinglePhotoPayload('wish', 'wish-photo-caption', firstCubeId),
+          message: document.getElementById('birthday-message').value,
+          lyrics: document.getElementById('birthday-lyrics').value,
+          wishMessage: document.getElementById('wish-message').value,
+          songs: songConfig,
+          stickerIds,
+          customStickerIds: customStickers.map((s) => s.fileId)
+        };
+
         const res = await fetch('/api/cards', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            recipientName: document.getElementById('recipient-name').value,
-            date: document.getElementById('birthday-date').value,
-            message: document.getElementById('birthday-message').value,
-            wishMessage: document.getElementById('wish-message').value,
-            lyrics: document.getElementById('birthday-lyrics').value,
-            stickerIds,
-            customGifId,
-            songMode,
-            customAudioId: songMode === 'custom' ? customAudioId : null,
-            selectedPhotoIds
-          })
+          body: JSON.stringify(payload)
         });
         const data = await res.json();
         if (!res.ok) {
@@ -306,7 +450,7 @@
         showError(formError, 'Network error while generating birthday card.');
       } finally {
         generateBtn.disabled = false;
-        generateBtn.textContent = 'Generate Her Birthday Card Link';
+        generateBtn.textContent = 'Generate Birthday Card Link';
       }
     });
   }

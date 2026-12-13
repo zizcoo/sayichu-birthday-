@@ -1,13 +1,4 @@
 (function () {
-  const SCRAPBOOK_CAPTIONS = [
-    'Forever Friends',
-    'Golden Memory',
-    'Our Favorite Laugh',
-    'Sweetest Moment',
-    'Pure Sunshine',
-    'Unforgettable Day'
-  ];
-
   let letterTimers = [];
 
   function clearLetterTimers() {
@@ -15,31 +6,64 @@
     letterTimers = [];
   }
 
-  function makePolaroidFigure(photo, captionText, extraClass = '') {
+  /**
+   * Builds a clean Camera Viewfinder photo card displaying ONLY the manually typed caption (if non-empty).
+   */
+  function makeCameraPhotoFigure(photo, dateStr, extraClass = '') {
     const fig = document.createElement('figure');
-    fig.className = `polaroid-frame ${extraClass}`.trim();
+    fig.className = `camera-photo-card ${extraClass}`.trim();
 
-    const tape = document.createElement('span');
-    tape.className = 'polaroid-tape';
-    tape.setAttribute('aria-hidden', 'true');
+    const hud = document.createElement('div');
+    hud.className = 'cam-card-hud';
+    hud.setAttribute('aria-hidden', 'true');
+
+    const rec = document.createElement('span');
+    rec.className = 'cam-rec';
+    const dot = document.createElement('span');
+    dot.className = 'cam-rec-dot';
+    rec.appendChild(dot);
+    const recLabel = document.createElement('span');
+    recLabel.textContent = 'REC';
+    rec.appendChild(recLabel);
+
+    const stamp = document.createElement('span');
+    stamp.className = 'cam-card-date';
+    stamp.textContent = String(dateStr || '2026-12-16').replace(/-/g, '.');
+
+    hud.appendChild(rec);
+    hud.appendChild(stamp);
+
+    const frame = document.createElement('div');
+    frame.className = 'cam-card-viewport';
+    ['cam-tl', 'cam-tr', 'cam-bl', 'cam-br'].forEach((pos) => {
+      const c = document.createElement('span');
+      c.className = `cam-corner ${pos}`;
+      c.setAttribute('aria-hidden', 'true');
+      frame.appendChild(c);
+    });
 
     const img = document.createElement('img');
     img.src = photo ? photo.url : '';
-    img.alt = photo ? photo.alt : 'Friendship memory';
+    img.alt = (photo && (photo.caption || photo.alt)) || 'Birthday memory';
+    frame.appendChild(img);
 
-    const cap = document.createElement('figcaption');
-    cap.textContent = captionText;
+    fig.appendChild(hud);
+    fig.appendChild(frame);
 
-    fig.appendChild(tape);
-    fig.appendChild(img);
-    fig.appendChild(cap);
+    const manualCaption = photo && typeof photo.caption === 'string' ? photo.caption.trim() : '';
+    if (manualCaption) {
+      const cap = document.createElement('figcaption');
+      cap.className = 'manual-caption';
+      cap.textContent = manualCaption;
+      fig.appendChild(cap);
+    }
     return fig;
   }
 
   /**
-   * Point 1: Featured Polaroid Photo + Playing Melody Indicator + Line-by-Line Animated Scrollable Letter.
+   * Button 1: Dedicated Letter Photo + Manual Caption + Line-by-Line Scrollable Letter.
    */
-  function renderLetterSurprise(container, cardData, activePhoto) {
+  function renderLetterSurprise(container, cardData, fallbackPhoto) {
     clearLetterTimers();
     container.textContent = '';
 
@@ -48,25 +72,19 @@
 
     const mediaCol = document.createElement('div');
     mediaCol.className = 'surprise-media-col';
-    mediaCol.appendChild(
-      makePolaroidFigure(activePhoto, `${cardData.recipientName} · ${cardData.date}`, 'polaroid-hero')
-    );
-
-    const musicTag = document.createElement('div');
-    musicTag.className = 'melody-note-badge';
-    musicTag.textContent = '♪ Birthday Melody Playing With Your Letter';
-    mediaCol.appendChild(musicTag);
+    const targetPhoto = cardData.letterPhoto || fallbackPhoto;
+    mediaCol.appendChild(makeCameraPhotoFigure(targetPhoto, cardData.date, 'cam-card-hero'));
 
     const paper = document.createElement('div');
     paper.className = 'letter-scroll-paper';
     paper.setAttribute('tabindex', '0');
-    paper.setAttribute('aria-label', 'Friendship birthday letter');
+    paper.setAttribute('aria-label', 'Birthday letter');
 
     const rawLines = String(cardData.message || '')
       .split('\n')
       .map((l) => l.trim())
       .filter(Boolean);
-    const lines = rawLines.length > 0 ? rawLines : ['Happy Birthday, my dearest friend!'];
+    const lines = rawLines.length > 0 ? rawLines : ['Happy Birthday!'];
 
     const reducedMotion =
       typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -82,7 +100,7 @@
       } else {
         const timerId = setTimeout(() => {
           p.classList.add('is-revealed');
-        }, 120 + idx * 360);
+        }, 110 + idx * 340);
         letterTimers.push(timerId);
       }
     });
@@ -93,9 +111,9 @@
   }
 
   /**
-   * Point 2: Featured Memory Photo + Glowing Synced Song Lyrics.
+   * Button 2: Dedicated Song Photo + Manual Caption + Synced Song Lyrics.
    */
-  function renderLyricsSurprise(container, cardData, activePhoto, activeLyricIdx, isPlaying) {
+  function renderLyricsSurprise(container, cardData, fallbackPhoto, activeLyricIdx, isPlaying) {
     clearLetterTimers();
     container.textContent = '';
 
@@ -104,7 +122,8 @@
 
     const mediaCol = document.createElement('div');
     mediaCol.className = 'surprise-media-col';
-    mediaCol.appendChild(makePolaroidFigure(activePhoto, 'Our Birthday Song Moment', 'polaroid-hero'));
+    const targetPhoto = cardData.lyricsPhoto || fallbackPhoto;
+    mediaCol.appendChild(makeCameraPhotoFigure(targetPhoto, cardData.date, 'cam-card-hero'));
 
     const list = document.createElement('ul');
     list.className = 'lyrics-list';
@@ -123,7 +142,7 @@
   }
 
   /**
-   * Point 3: Playful Tilted Polaroid Memory Scrapbook Wall of all selected photos.
+   * Button 3: Memories Collage Wall showing ONLY manually uploaded Memories photos & manually typed captions.
    */
   function renderScrapbookSurprise(container, cardData) {
     clearLetterTimers();
@@ -132,20 +151,22 @@
     const wall = document.createElement('div');
     wall.className = 'polaroid-wall';
 
-    (cardData.photos || []).forEach((photo, idx) => {
+    const list = Array.isArray(cardData.scrapbookPhotos) && cardData.scrapbookPhotos.length > 0
+      ? cardData.scrapbookPhotos
+      : cardData.photos || [];
+
+    list.forEach((photo, idx) => {
       const tiltClass = idx % 2 === 0 ? 'tilt-a' : 'tilt-b';
-      const label = `${SCRAPBOOK_CAPTIONS[idx % SCRAPBOOK_CAPTIONS.length]} · #${idx + 1}`;
-      const card = makePolaroidFigure(photo, label, `polaroid-item ${tiltClass}`);
-      wall.appendChild(card);
+      wall.appendChild(makeCameraPhotoFigure(photo, cardData.date, `polaroid-item ${tiltClass}`));
     });
 
     container.appendChild(wall);
   }
 
   /**
-   * Point 4: Realistic Multi-Layer Frosted Birthday Cake + Candle Blow -> Wish & Photo Reveal.
+   * Button 4: Multi-Layer Frosted Birthday Cake -> Candle Blow -> Wish Photo & Manual Caption Reveal.
    */
-  function renderWishCakeSurprise(container, cardData, activePhoto, onBurst) {
+  function renderWishCakeSurprise(container, cardData, fallbackPhoto, onBurst) {
     clearLetterTimers();
     container.textContent = '';
 
@@ -155,7 +176,7 @@
     const cakeBtn = document.createElement('button');
     cakeBtn.type = 'button';
     cakeBtn.className = 'realistic-cake-btn';
-    cakeBtn.setAttribute('aria-label', 'Tap the birthday cake to blow out the candles');
+    cakeBtn.setAttribute('aria-label', 'Tap the cake to blow out the candles');
 
     const cake = document.createElement('div');
     cake.className = 'realistic-cake';
@@ -202,7 +223,7 @@
 
     const prompt = document.createElement('span');
     prompt.className = 'cake-tap-prompt';
-    prompt.textContent = 'Close Your Eyes & Tap the Cake to Blow Out the Candles';
+    prompt.textContent = 'Tap the cake to blow out the candles';
 
     cakeBtn.appendChild(cake);
     cakeBtn.appendChild(prompt);
@@ -210,7 +231,8 @@
     const wishReveal = document.createElement('div');
     wishReveal.className = 'wish-reveal-card';
     wishReveal.hidden = true;
-    wishReveal.appendChild(makePolaroidFigure(activePhoto, `Wish Made · ${cardData.date}`, 'polaroid-mini'));
+    const targetPhoto = cardData.wishPhoto || fallbackPhoto;
+    wishReveal.appendChild(makeCameraPhotoFigure(targetPhoto, cardData.date, 'cam-card-mini'));
 
     const wishText = document.createElement('p');
     wishText.className = 'wish-reveal-text';
@@ -223,8 +245,8 @@
       cake.classList.toggle('is-blown', blown);
       wishReveal.hidden = !blown;
       prompt.textContent = blown
-        ? 'Your Birthday Wish Is Sent! (Tap to Relight Candles)'
-        : 'Close Your Eyes & Tap the Cake to Blow Out the Candles';
+        ? 'Make a wish (tap to relight)'
+        : 'Tap the cake to blow out the candles';
       if (blown && typeof onBurst === 'function') onBurst();
     });
 

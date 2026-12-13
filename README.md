@@ -1,27 +1,28 @@
-# Romantic Friendship 3D Cube Birthday Card (`FEAT-002`)
+# RGB-Light 3D Cube Birthday Card & Manual Upload Studio (`FEAT-002`)
 
-A zero-passcode public photo preparation link for a non-developer friend and a zero-loading-screen Romantic Friendship Birthday Card featuring:
-- **Auto-Starting Birthday Song + Subtle Spinning Vinyl Orb** (starts on envelope tap; no plain Play/Pause text button).
-- **3D 4-Sided Rotating Photo Cube** (`2.5s` per turn + progress ring + manual arrows + mobile touch swipe).
-- **Romantic Friendship Scrapbook Board with 4 Clear Main-Point Surprise Buttons:**
-  1. **Point 01 — Open Your Friendship Letter:** Polaroid Photo + Melody + Line-by-Line Animated Scrollable Letter.
-  2. **Point 02 — Our Melody & Glowing Words:** Memory Photo + Glowing Synced Song Lyrics.
-  3. **Point 03 — Polaroid Memory Scrapbook:** Playful Tilted Polaroid Collage Wall of all chosen photos.
-  4. **Point 04 — Make Your Birthday Wish:** Realistic Multi-Layer Frosted Birthday Cake + Candle Blow → Wish & Photo Reveal.
+A public zero-passcode **Manual Section-by-Section Upload Studio** (`/`) and a zero-loading-screen **RGB-Light Birthday Card** (`/card/<id>`) tailored for **`Htet Su Yi (Sayichu)`** (`2026-12-16`):
 
-## 1. Run Locally on Your PC (No Passcode Needed)
+- **Manual Section-by-Section Upload Studio (`/`, helper descriptions shown ONLY on the upload page):**
+  - **4 RGB Light Background Themes** (`aurora`, `rose-sky`, `lavender`, `candy`) & editable 4 short button labels (`Letter`, `Song & Lyrics`, `Memories`, `Birthday Wish`).
+  - **5 Manual Photo + Manual Caption Sections** (3D Rotating Cube, Memories Collage, Letter Photo, Song & Lyrics Photo, Birthday Cake Wish Photo — blank captions stay blank, never auto-filled).
+  - **3 Separate Labeled Song Slots** (**Main Background Song**, **Letter Song**, and **Song & Lyrics Music**) with automatic track switching (pauses background music when opening Letter or Song & Lyrics, resumes background music on close).
+  - **Stickers** (built-in SVG icons + custom `PNG`, `WebP`, `JPG`, or animated `GIF` sticker uploads).
+- **Zero-Spoiler Birthday Card (`/card/<id>`):**
+  - Envelope shows **`For Htet Su Yi (Sayichu)`**, `2026-12-16`, and **`Open`** only.
+  - **Camera Viewfinder Frame** (`● REC`, corner focus brackets, `ISO 400 · F/2.8`, battery bar, `2026.12.16` timestamp) around the **3D 4-Sided Rotating Cube** (`2.5s` per turn + swipe) and surprise photos.
+  - Tasteful floating glassmorphic side accents & stickers framing left/right desktop margins.
+
+## 1. Run Locally on Your PC
 ```powershell
 cd d:\agentic\birthday-card
-node server.js
+$env:PORT = '3001'; node server.js
 ```
-Open **http://localhost:3000** in Chrome, upload photos, customize the friendship letter & song, and click **Generate Her Birthday Card Link**!
+Open **http://localhost:3001** in Chrome or Edge to use the Upload Studio and preview generated `/card/<id>` links.
 
 ## 2. Deploy Free on GitHub (`github.com/zizcoo`) & Vercel (`vercel.com/zizcoos-projects`)
 1. Push `birthday-card/` as its own GitHub repository under **`https://github.com/zizcoo`**.
-2. Open **`https://vercel.com/zizcoos-projects`** → click **Add New... → Project** → import your GitHub repository.
-3. Click **Deploy** (zero environment variables needed to start).
-4. In the deployed Vercel project dashboard, go to **Storage → Create Database / Store → Blob** (keep the default **Private** access mode) and connect it to the project — Vercel automatically adds `BLOB_READ_WRITE_TOKEN` and redeploys.
-5. Copy your live Vercel URL (e.g., `https://your-project.vercel.app`) and send it straight to your friend so she can upload photos and generate the `/card/<id>` birthday link!
+2. Open **`https://vercel.com/zizcoos-projects`** → click **Add New... → Project** → import your GitHub repository → **Deploy**.
+3. In Vercel project settings, open **Storage → Create Database / Store → Blob** (Private access mode) and connect it to the project so `BLOB_READ_WRITE_TOKEN` is added automatically.
 
 ## 3. Run Tests & Keel Verification
 From `d:\agentic`:
