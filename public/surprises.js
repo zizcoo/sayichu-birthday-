@@ -44,6 +44,7 @@
 
     const img = document.createElement('img');
     img.decoding = 'async';
+    img.setAttribute('draggable', 'false');
     img.src = photo ? photo.url : '';
     img.alt = (photo && (photo.caption || photo.alt)) || 'Birthday memory';
     frame.appendChild(img);

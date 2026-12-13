@@ -361,8 +361,17 @@
       if (event.target === modalEl) closeCardModal();
     });
   }
+  document.addEventListener('contextmenu', (event) => {
+    if (event && typeof event.preventDefault === 'function') event.preventDefault();
+  });
+  document.addEventListener('dragstart', (event) => {
+    if (event && typeof event.preventDefault === 'function') event.preventDefault();
+  });
   document.addEventListener('keydown', (event) => {
     if (event.key === 'Escape') closeCardModal();
+    if ((event.ctrlKey || event.metaKey) && String(event.key || '').toLowerCase() === 's') {
+      if (typeof event.preventDefault === 'function') event.preventDefault();
+    }
   });
 
   window.BirthdayCardApp = {

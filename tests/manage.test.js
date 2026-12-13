@@ -262,6 +262,80 @@ function registerManageTests(test, callHandler, readRel) {
       else process.env.BLOB_READ_WRITE_TOKEN = prevToken;
     }
   });
+
+  // covers: FEAT-002/AC-005
+  // covers: FEAT-002/AC-008
+  test('Birthday Card anti-download security: blocks direct /api/media URL downloads (403) and shields card photos against right-click, long-press, and drag saving', async () => {
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'bday-nodl-'));
+    const prevDir = process.env.BIRTHDAY_DATA_DIR;
+    process.env.BIRTHDAY_DATA_DIR = tmpDir;
+
+    try {
+      const { resetRateLimits } = require('../lib/rateLimit');
+      resetRateLimits();
+      const uploadHandler = require('../api/upload');
+      const cardsHandler = require('../api/cards');
+      const cardHandler = require('../api/card');
+      const mediaHandler = require('../api/media');
+
+      const pngBytes = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x01]);
+      const up = await callHandler(uploadHandler, {
+        method: 'POST',
+        ip: '198.51.100.55',
+        bodyObj: { kind: 'photo', mimeType: 'image/png', dataBase64: pngBytes.toString('base64') }
+      });
+      const { fileId } = JSON.parse(up.body.toString('utf8'));
+      const cardRes = await callHandler(cardsHandler, {
+        method: 'POST',
+        ip: '198.51.100.55',
+        bodyObj: { cubePhotos: [{ fileId, caption: '' }] }
+      });
+      const { cardId } = JSON.parse(cardRes.body.toString('utf8'));
+      const mediaUrl = `/api/media?card=${encodeURIComponent(cardId)}&file=${encodeURIComponent(fileId)}`;
+
+      // 1. Direct browser tab / URL navigation or "Save link as" to /api/media must be blocked with 403
+      const directNav = await callHandler(mediaHandler, {
+        method: 'GET',
+        url: mediaUrl,
+        headers: { 'sec-fetch-mode': 'navigate', 'sec-fetch-dest': 'document', accept: 'text/html,application/xhtml+xml' }
+      });
+      assert.strictEqual(directNav.status, 403, 'Direct browser tab navigation to /api/media must return 403');
+
+      const crossSite = await callHandler(mediaHandler, {
+        method: 'GET',
+        url: mediaUrl,
+        headers: { 'sec-fetch-site': 'cross-site', 'sec-fetch-dest': 'image' }
+      });
+      assert.strictEqual(crossSite.status, 403, 'Cross-site hotlink/scraper access to /api/media must return 403');
+
+      // 2. Same-origin embedded card <img> request succeeds with 200 OK + Vary: Sec-Fetch-Dest
+      const embeddedImg = await callHandler(mediaHandler, {
+        method: 'GET',
+        url: mediaUrl,
+        headers: { 'sec-fetch-site': 'same-origin', 'sec-fetch-mode': 'no-cors', 'sec-fetch-dest': 'image' }
+      });
+      assert.strictEqual(embeddedImg.status, 200, 'Embedded same-origin card photo must render 200 OK');
+      assert.match(String(embeddedImg.headers.vary || ''), /Sec-Fetch-Dest/i);
+
+      // 3. Rendered card HTML, CSS, and JS enforce non-draggable, pointer-shielded, right-click/long-press protected photos
+      const htmlRes = await callHandler(cardHandler, { method: 'GET', url: `/card/${cardId}` });
+      const html = htmlRes.body.toString('utf8');
+      assert.match(html, /draggable="false"/, 'SSR card photos must set draggable="false"');
+
+      const cardCss = readRel('public/card.css');
+      const cardJs = readRel('public/card.js');
+      const surprisesJs = readRel('public/surprises.js');
+      assert.match(cardCss, /-webkit-touch-callout\s*:\s*none/, 'card.css must block iOS/mobile long-press save callout');
+      assert.match(cardCss, /\.cam-card-viewport::after[\s\S]*?\.cube-face::after|\.cube-face::after[\s\S]*?\.cam-card-viewport::after/, 'card.css must place transparent shield overlay over photos');
+      assert.match(cardJs, /contextmenu/, 'card.js must block right-click / long-press context menu');
+      assert.match(cardJs, /dragstart/, 'card.js must block image drag-to-save');
+      assert.match(surprisesJs, /draggable/, 'surprises.js must mark modal photos non-draggable');
+    } finally {
+      if (prevDir === undefined) delete process.env.BIRTHDAY_DATA_DIR;
+      else process.env.BIRTHDAY_DATA_DIR = prevDir;
+      fs.rmSync(tmpDir, { recursive: true, force: true });
+    }
+  });
 }
 
 module.exports = { registerManageTests };

@@ -15,13 +15,13 @@ function test(name, fn) {
   tests.push({ name, fn });
 }
 
-function callHandler(handler, { method, url = '/', bodyRaw = null, bodyObj = undefined, ip = '198.51.100.10', query = undefined }) {
+function callHandler(handler, { method, url = '/', bodyRaw = null, bodyObj = undefined, ip = '198.51.100.10', query = undefined, headers: extraReqHeaders = {} }) {
   return new Promise((resolve, reject) => {
     const req = new EventEmitter();
     req.method = method;
     req.url = url;
     req.query = query;
-    req.headers = { 'x-forwarded-for': ip };
+    req.headers = Object.assign({ 'x-forwarded-for': ip }, extraReqHeaders);
     const chunks = [];
     const headers = {};
     const res = {
